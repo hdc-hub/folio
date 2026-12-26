@@ -111,17 +111,17 @@ export function ContentEditor({ ref, nextSelection, pdf, viewer, bus, snapshot, 
       } else if ("bytes" in data) { waiter.current?.resolve(data.bytes); waiter.current = null; }
       else setTargets(old => new Map(old).set(data.page, data.targets));
     };
-    w.onerror = () => fail(new Error("The PDF editor stopped. Exit and re-enter Edit mode to try again."));
+    w.onerror = () => fail(new Error("PDF 编辑器已停止。请退出编辑并重新进入编辑模式重试。"));
     void pdf.getData().then(source => {
       if (worker.current !== w) return;
       w.postMessage({ source } satisfies EditorRequest); initialized = true; schedule();
-    }).catch(() => { if (worker.current === w) fail(new Error("Couldn't read this PDF for editing.")); });
+    }).catch(() => { if (worker.current === w) fail(new Error("无法读取此 PDF 进行编辑。")); });
     schedule();
     return () => {
       for (const event of events) bus.off(event, schedule);
       cancelAnimationFrame(frame);
       w.terminate(); worker.current = null;
-      waiter.current?.reject(new Error("The document changed.")); waiter.current = null;
+      waiter.current?.reject(new Error("文档已更改。")); waiter.current = null;
       for (const host of hosts.values()) host.remove();
     };
   }, [pdf, viewer, bus]);
@@ -148,7 +148,7 @@ export function ContentEditor({ ref, nextSelection, pdf, viewer, bus, snapshot, 
           : { kind: "image", page, fileName: change.file.name, inserted: change.kind === "insertImage" };
         return worker.current === w && await apply(result, detail);
       } catch (e) {
-        if (worker.current === w) { setError(e instanceof Error ? e.message : "Couldn't apply the edit."); input.current?.focus({ preventScroll: true }); }
+        if (worker.current === w) { setError(e instanceof Error ? e.message : "无法应用编辑。"); input.current?.focus({ preventScroll: true }); }
         return false;
       } finally { pending.current = null; if (worker.current === w) setBusy(false); }
     })();
@@ -232,7 +232,7 @@ export function ContentEditor({ ref, nextSelection, pdf, viewer, bus, snapshot, 
       {imageDraft?.page === s.page && <ImagePlacement draft={imageDraft} viewport={s.viewport} onChange={setImageDraft} disabled={busy} />}
       {selected?.page === s.page && (selected.target.kind === "text" ? <>
         <div className="folio-old-text" style={{ ...rectangle(selected.target,s.viewport), background: selected.paper }} />
-        <input ref={input} className="folio-inline-text" dir="auto" aria-label="Edit text on page" maxLength={32767}
+        <input ref={input} className="folio-inline-text" dir="auto" aria-label="编辑页面文字" maxLength={32767}
           style={{ ...inputStyle(selected.target,s.viewport,selected.paper),
             ...(selected.target.fitted || isArabicText(selected.target.label) || isArabicText(value)
               ? { fontFamily: "FolioArabic, sans-serif" } : face?.target === selected.target ? { fontFamily: face.family } : {}) }} value={value} readOnly={busy}
@@ -244,18 +244,18 @@ export function ContentEditor({ ref, nextSelection, pdf, viewer, bus, snapshot, 
             if (e.key === "Escape" && !pending.current) { e.stopPropagation(); selectedRef.current = null; setSelected(null); setError(""); }
           }} />
       </> : <div className="folio-image-actions" style={{ left: rectangle(selected.target,s.viewport).left, top: rectangle(selected.target,s.viewport).top }}>
-        <button className="btn" disabled={busy} onClick={() => file.current?.click()}>Replace image…</button>
-        <input hidden ref={file} type="file" aria-label="Replacement image" accept="image/png,image/jpeg" onChange={e => {
+        <button className="btn" disabled={busy} onClick={() => file.current?.click()}>替换图片…</button>
+        <input hidden ref={file} type="file" aria-label="替换图片" accept="image/png,image/jpeg" onChange={e => {
           const picked = e.target.files?.[0]; e.target.value = "";
           if (picked) void commit({ kind: "image", index: selected.target.index, file: picked });
         }} />
       </div>)}
     </>,s.host,s.page))}
-    {imageDraft && <div className="folio-place-actions" role="toolbar" aria-label="Image placement">
-      <button type="button" className="btn" disabled={busy} onClick={() => { setImageDraft(null); setError(""); }}>Cancel</button>
-      <button type="button" className="btn primary" disabled={busy} onClick={() => void finish()}>Place image</button>
+    {imageDraft && <div className="folio-place-actions" role="toolbar" aria-label="图片位置">
+      <button type="button" className="btn" disabled={busy} onClick={() => { setImageDraft(null); setError(""); }}>取消</button>
+      <button type="button" className="btn primary" disabled={busy} onClick={() => void finish()}>放置图片</button>
     </div>}
-    <div className="folio-edit-status" role={error ? "alert" : "status"}>{error || (busy ? "Applying edit…" :
-      !imageDraft && surfaces.length > 0 && surfaces.every(s => targets.get(s.page)?.length === 0) ? "No editable text or images on this page." : "")}</div>
+    <div className="folio-edit-status" role={error ? "alert" : "status"}>{error || (busy ? "正在应用编辑…" :
+      !imageDraft && surfaces.length > 0 && surfaces.every(s => targets.get(s.page)?.length === 0) ? "此页面没有可编辑的文字或图片。" : "")}</div>
   </>;
 }

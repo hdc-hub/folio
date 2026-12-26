@@ -68,11 +68,19 @@ const TOOL_MODES: Record<Tool, number> = {
 };
 
 const TOOLS: { id: Tool; icon: IconName; label: string; key: string }[] = [
-  { id: "select", icon: "cursor", label: "Select", key: "V" },
-  { id: "highlight", icon: "highlight", label: "Highlight", key: "H" },
-  { id: "ink", icon: "pen", label: "Draw", key: "D" },
-  { id: "freetext", icon: "text", label: "Text", key: "T" },
+  { id: "select", icon: "cursor", label: "选择", key: "V" },
+  { id: "highlight", icon: "highlight", label: "高亮", key: "H" },
+  { id: "ink", icon: "pen", label: "绘制", key: "D" },
+  { id: "freetext", icon: "text", label: "文本", key: "T" },
 ];
+
+// Display-only labels; the palette `name`/`hex` values are passed to pdf.js unchanged.
+const COLOR_LABELS: Record<string, string> = {
+  Yellow: "黄色", Green: "绿色", Blue: "蓝色", Pink: "粉色", Red: "红色", Black: "黑色", Purple: "紫色",
+};
+const DRAW_TOOL_LABELS: Record<string, string> = {
+  Pen: "画笔", Rectangle: "矩形", Oval: "椭圆", Arrow: "箭头",
+};
 
 const HIGHLIGHTS = [
   { name: "Yellow", hex: "#FFD84D" },
@@ -382,7 +390,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
     const history = new LinkHistory(viewer, (state, followed) => {
       setNavigation(state);
       if (followed && tabs.active === tabKey && tabs.takeLinkHint()) {
-        setBackHint(followed.from === followed.to ? "Back to previous spot" : `Back to page ${followed.from}`);
+        setBackHint(followed.from === followed.to ? "返回上一位置" : `返回第 ${followed.from} 页`);
       } else setBackHint(null);
     });
     linkService.setHistory(history);
@@ -606,10 +614,10 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
         if (signal.aborted) return;
         const e = err as { name?: string; code?: number; message?: string };
         if (e?.name === "PasswordException") {
-          setPending({ name, data, error: e.code === 2 ? "Incorrect password. Try again." : undefined });
+          setPending({ name, data, error: e.code === 2 ? "密码不正确。请重试。" : undefined });
         } else {
           tabs.failed(tabKey);
-          setError(`Couldn't open “${name}”. ${e?.message ?? "The file may be damaged."}`);
+          setError(`无法打开“${name}”。${e?.message ?? "文件可能已损坏。"}`);
         }
       } finally {
         if (unattached) void unattached.loadingTask.destroy().catch(() => {});
@@ -630,7 +638,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
       if (!signal.aborted) {
         setLoading(false);
         tabs.failed(tabKey);
-        setError(`Couldn't open “${name}”. ${(error as Error).message}`);
+        setError(`无法打开“${name}”。${(error as Error).message}`);
         return false;
       }
     }
@@ -641,7 +649,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
     tabs.open(Array.from(files, (file): OpenSource => {
       if (window.folioDesktop && /\.docx?$/i.test(file.name)) return { kind: "word", name: file.name, file };
       if (file.type && file.type !== "application/pdf" && !/\.pdf$/i.test(file.name))
-        return { kind: "error", name: file.name, message: `“${file.name}” isn't a PDF.` };
+        return { kind: "error", name: file.name, message: `“${file.name}” 不是 PDF 文件。` };
       return { kind: "blob", name: file.name, blob: file };
     }));
   }, [tabs]);
@@ -661,7 +669,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
       const host = new URL(url).hostname;
       setLoading(true);
       setError(null);
-      setToast(`Opening ${host}…`);
+      setToast(`正在打开 ${host}…`);
       try {
         let file: { name: string; data: Uint8Array } | null;
         if (window.folioDesktop) {
@@ -679,7 +687,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
           const slow = new AbortController();
           const answering = window.setTimeout(() => slow.abort(), 60_000);
           const res = await fetch(url, { signal: AbortSignal.any([signal, slow.signal]) }).catch(() => {
-            throw new Error(`Couldn't download from ${host}. The site may not allow it.`);
+            throw new Error(`无法从 ${host} 下载。该网站可能不允许此操作。`);
           }).finally(() => window.clearTimeout(answering));
           const data = await readPdfResponse(res, signal, undefined, 60_000);
           const rawName = new URL(res.url || url).pathname.split("/").filter(Boolean).pop() || host;
@@ -696,7 +704,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
         setToast(null);
         setLoading(false);
         tabs.failed(tabKey);
-        setError(`Couldn't open that link. ${e?.message ?? ""}`.trim());
+        setError(`无法打开该链接。${e?.message ?? ""}`.trim());
       }
     },
     [beginOpen, openBytes, tabs, tabKey],
@@ -707,9 +715,9 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
     try {
       const res = await fetch(`${import.meta.env.BASE_URL}sample.pdf`, { signal });
       const data = await readPdfResponse(res, signal);
-      if (!signal.aborted) await openBytes("Folio sample.pdf", data, undefined, signal);
+      if (!signal.aborted) await openBytes("Folio 示例.pdf", data, undefined, signal);
     } catch {
-      if (!signal.aborted) { setLoading(false); tabs.failed(tabKey); setError("Couldn't open the sample document."); }
+      if (!signal.aborted) { setLoading(false); tabs.failed(tabKey); setError("无法打开示例文档。"); }
     }
   }, [beginOpen, openBytes, tabs, tabKey]);
 
@@ -777,18 +785,18 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
       nextSelection.current = null;
       setPinned(null);
       setTool(next); setContentEditing(editContent); return true;
-    } catch { flash("Annotations aren’t supported for this document"); return false; }
+    } catch { flash("此文档不支持批注"); return false; }
   };
   const leaveEditMode = () => chooseTool("select");
   const startSigning = async () => { if (await chooseTool("select")) setSigning({ page }); };
   const dismissSignatureSuggestion = () => setDismissedSignaturePages(pages => pages.includes(page) ? pages : [...pages, page]);
   const addSignature = async (pageNumber: number, image: SignatureImage, rect: number[], rememberAs?: string) => {
-    if (!doc || docRef.current !== doc || !active) throw new Error("The document changed. Open Sign again.");
-    if (placingSignature.current) throw new Error("Another signature is being placed.");
+    if (!doc || docRef.current !== doc || !active) throw new Error("文档已更改。请重新打开签名。");
+    if (placingSignature.current) throw new Error("另一个签名正在放置中。");
     placingSignature.current = true;
     setPendingStamp({ pdf: doc.pdf, index: pageNumber - 1, previous: stampRects(pageNumber - 1) });
     try {
-      if (!(await chooseTool("select")) || docRef.current !== doc) throw new Error("The document changed. Open Sign again.");
+      if (!(await chooseTool("select")) || docRef.current !== doc) throw new Error("文档已更改。请重新打开签名。");
       await placeSignature(viewerRef.current!, doc.pdf, pageNumber, image, rect, !!signing);
     } finally {
       placingSignature.current = false;
@@ -798,9 +806,9 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
     markDirty();
     if (rememberAs !== undefined) {
       try { rememberSignature(image, rememberAs); }
-      catch { flash("Signature added to the page, but couldn't be remembered on this device."); return; }
+      catch { flash("签名已添加到页面，但无法在此设备上记住。"); return; }
     }
-    flash(keys("Signature added. Ctrl+Z to undo; Save copy to export."));
+    flash(keys("签名已添加。按 Ctrl+Z 可撤销；保存副本可导出。"));
   };
   const insertImage = useCallback(async (file: File) => {
     const editor = contentRef.current, owner = docRef.current, viewer = viewerRef.current;
@@ -827,14 +835,14 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
         setImageDraft(draft);
       }
     } catch (err) {
-      if (request === imageLoad.current && docRef.current === owner) flash(err instanceof Error ? err.message : "Couldn't insert this image.");
+      if (request === imageLoad.current && docRef.current === owner) flash(err instanceof Error ? err.message : "无法插入此图片。");
     }
   }, [flash]);
 
   useEffect(() => {
     if (!doc || tool !== "ink" || drawTool === "Pen") return;
     return drawShapes(containerRef.current!, viewerRef.current!, drawTool, colors.ink!, (page, data) => {
-      void markupRef.current!.addShape(page, drawTool, data).catch(() => flash("Couldn't add the shape"));
+      void markupRef.current!.addShape(page, drawTool, data).catch(() => flash("无法添加该形状"));
     });
   }, [doc, tool, drawTool, colors.ink, scale, rotation, flash]);
 
@@ -868,7 +876,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
     const id = await markupRef.current!.highlightSelection(hex);
     if (owner !== docRef.current) return;
     if (!id) {
-      flash("Couldn't highlight that selection");
+      flash("无法高亮所选内容");
       return;
     }
     if (note) markupRef.current!.setNote(id, note);
@@ -955,7 +963,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
   const removeHighlight = (id: string) => {
     markupRef.current!.remove(id);
     setHighlightMenu(null);
-    flash("Highlight removed");
+    flash("高亮已移除");
   };
 
   const askAbout = (text: string, pageNumber: number) => {
@@ -1044,7 +1052,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
     }
   };
 
-  const copyName = organized && doc ? doc.name.replace(/\.pdf$/i, "") + " (organized).pdf" : doc?.name ?? "document.pdf";
+  const copyName = organized && doc ? doc.name.replace(/\.pdf$/i, "") + "（已整理）.pdf" : doc?.name ?? "文档.pdf";
   // Where the reader's page ended up in the organized copy; the first page if it was deleted.
   const organizedPage = (n: number) => organized ? Math.max(1, organized.findIndex(p => !p.source && p.page === n) + 1) : n;
   const saveBytes = (bytes: Uint8Array) => {
@@ -1058,10 +1066,10 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
     try {
       const copy = await currentBytes(source, pages.map(page => ({ page })));
       if (docRef.current !== source) return;
-      if (!copy) { flash("Another export is in progress. Try again in a moment."); return; }
-      saveBlob(pdfBlob(copy.bytes), source.name.replace(/\.pdf$/i, "") + " (selected pages).pdf");
+      if (!copy) { flash("另一项导出正在进行中。请稍后再试。"); return; }
+      saveBlob(pdfBlob(copy.bytes), source.name.replace(/\.pdf$/i, "") + "（已选页面）.pdf");
     } catch {
-      if (docRef.current === source) flash("Couldn't export the selected pages.");
+      if (docRef.current === source) flash("无法导出所选页面。");
     }
   };
 
@@ -1074,13 +1082,13 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
       controller.sync();
       if (format === "markdown") {
         const ok = await copyText(notesMarkdown(doc.name, controller.state));
-        if (docRef.current === doc) flash(ok ? "Markdown copied" : "Copy failed");
+        if (docRef.current === doc) flash(ok ? "已复制 Markdown" : "复制失败");
       } else {
         const json = await notesJson(doc, controller.state);
         if (docRef.current === doc) saveBlob(new Blob([json], { type: "application/json" }), doc.name.replace(/\.pdf$/i, "") + ".notes.json");
       }
     } catch {
-      if (docRef.current === doc) flash("Couldn't export notes");
+      if (docRef.current === doc) flash("无法导出笔记");
     }
   };
 
@@ -1095,7 +1103,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
       if (!copy || docRef.current !== doc) return;
       const withText = await copyWithText(ocr, copy.bytes, organized?.map(p => p.source ? 0 : p.page));
       if (docRef.current !== doc) return;
-      const name = doc.sourceId ? copyName.replace(/\.pdf$/i, "") + " (edited).pdf" : copyName;
+      const name = doc.sourceId ? copyName.replace(/\.pdf$/i, "") + "（已编辑）.pdf" : copyName;
       const blob = pdfBlob(withText.bytes);
       saveBlob(blob, /\.pdf$/i.test(name) ? name : name + ".pdf");
       if (editRevision.current === revision) setDirty(false);
@@ -1106,9 +1114,9 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
           const original = doc.edits?.original ?? pdfBlob(await doc.pdf.getData());
           await saveVersion({ id: doc.sourceId ?? doc.id, name: doc.name, data: original },
             { id: await contentKey(withText.bytes), name, data: blob }, changes);
-        } catch { historyMessage = "Copy exported. Couldn’t save its version history on this device."; }
+        } catch { historyMessage = "副本已导出。无法在此设备上保存其版本历史。"; }
       } else if (changes.length) {
-        historyMessage = "Copy exported. History is available for unencrypted PDFs up to 50 MB.";
+        historyMessage = "副本已导出。版本历史仅适用于未加密且不超过 50 MB 的 PDF。";
       }
       if (docRef.current !== doc) return;
       setError(null);
@@ -1116,7 +1124,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
         await openBytes(name, withText.bytes, undefined, beginOpen(), organizedPage(pageRef.current), undefined, doc, organized);
       } else if (organized) {
         setPageDraft(draft => draft?.pages === organized ? { ...draft, copy: withText.bytes } : draft);
-        flash(withText.problem ? savedMessage({ markup: copy.annotated, ...withText }) : "Downloading organized copy", withText.problem ? 6000 : undefined);
+        flash(withText.problem ? savedMessage({ markup: copy.annotated, ...withText }) : "正在下载已整理的副本", withText.problem ? 6000 : undefined);
       } else {
         flash(savedMessage({ markup: copy.annotated, ...withText }), withText.problem ? 6000 : undefined);
       }
@@ -1128,7 +1136,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
     } catch {
       if (docRef.current === doc) {
         if (dirty) setDirty(true);
-        setError("Couldn't save a copy of this document.");
+        setError("无法保存此文档的副本。");
       }
     } finally { savingCopy.current = false; }
   };
@@ -1147,7 +1155,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
       if (docRef.current !== source) { void snapshot.loadingTask.destroy(); return; }
       setPrintCopy({ pdf: snapshot, bytes: copy.bytes, page: organizedPage(page), name: source.name });
     } catch {
-      if (docRef.current === doc) setError("Couldn't print this document.");
+      if (docRef.current === doc) setError("无法打印此文档。");
     } finally {
       preparingPrint.current = false;
     }
@@ -1165,7 +1173,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
           frame.contentWindow?.print();
         } catch {
           // The desktop shell denies blob: pop-ups, so a saved copy is the working fallback there.
-          if (window.folioDesktop) { saveBytes(bytes); flash("Couldn't print — saved a copy instead"); }
+          if (window.folioDesktop) { saveBytes(bytes); flash("无法打印——已改为保存副本"); }
           else window.open(url, "_blank");
         }
       }, 250);
@@ -1189,7 +1197,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
           break;
         case "word": {
           const signal = beginOpen();
-          setLoading(true); setError(null); setToast(`Converting ${source.name} to PDF…`);
+          setLoading(true); setError(null); setToast(`正在将 ${source.name} 转换为 PDF…`);
           try {
             const file = await window.folioDesktop!.openDocument(source.file);
             if (signal.aborted) return;
@@ -1199,13 +1207,13 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
           } catch (error) {
             if (signal.aborted) return;
             setToast(null); setLoading(false); tabs.failed(tabKey);
-            setError(`Couldn't convert “${source.name}” to PDF. ${(error as Error).message}`);
+            setError(`无法将“${source.name}”转换为 PDF。${(error as Error).message}`);
           }
           break;
         }
         case "sample": await openSample(); break;
         case "url": await openUrl(source.url); break;
-        case "converting": setLoading(true); setToast(`Converting ${source.name} to PDF…`); break;
+        case "converting": setLoading(true); setToast(`正在将 ${source.name} 转换为 PDF…`); break;
         case "error": setLoading(false); setToast(null); setError(source.message); tabs.failed(tabKey); break;
       }
     };
@@ -1260,7 +1268,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
 
   useEffect(() => { writeSetting("folio:sidebar", sidebar ? "1" : "0"); }, [sidebar]);
   const setNightTo = (next: boolean) => {
-    if (!writeSetting("folio:night", next ? "1" : "0")) flash("PDF dark mode changed, but couldn't save the preference.");
+    if (!writeSetting("folio:night", next ? "1" : "0")) flash("PDF 深色模式已更改，但无法保存此偏好设置。");
     setNight(next);
   };
 
@@ -1434,7 +1442,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
       const url = !files?.length && e.dataTransfer ? droppedUrl(e.dataTransfer) : null;
       if (files?.length) openFiles(files);
       else if (url) openUrlDialog(url);
-      else setError("Drop a PDF file or a link to a PDF.");
+      else setError("请拖放 PDF 文件或 PDF 链接。");
     };
     // Pasting a link (outside text fields) fills in Open from URL too.
     const paste = (e: ClipboardEvent) => {
@@ -1492,16 +1500,16 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
     >
       <header className="topbar" ref={headerRef}>
         <div className="topbar-left">
-          <button className="brand" onClick={doc ? () => tabs.library() : undefined} title={doc ? "Back to library" : "Folio"}>
+          <button className="brand" onClick={doc ? () => tabs.library() : undefined} title={doc ? "返回资料库" : "Folio"}>
             <span className="brand-mark" />
             <span className="brand-name">Folio</span>
           </button>
           {doc && (
             <>
-              <IconButton icon="sidebar" label={keys("Toggle sidebar (Ctrl+\\)")} active={sidebar} onClick={() => setSidebar(!sidebar)} />
+              <IconButton icon="sidebar" label={keys("切换侧边栏 (Ctrl+\\)")} active={sidebar} onClick={() => setSidebar(!sidebar)} />
               {!multipleTabs && <div className="doc-title" title={doc.name}>
                 <span>{doc.name}</span>
-                {unsaved && <span className="dirty-dot" role="img" aria-label="Unsaved changes" title="Unsaved changes" />}
+                {unsaved && <span className="dirty-dot" role="img" aria-label="有未保存的更改" title="有未保存的更改" />}
               </div>}
             </>
           )}
@@ -1509,7 +1517,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
 
         <div className="topbar-center">
           {doc && (
-            <div className="segmented" role="toolbar" aria-label="Tools">
+            <div className="segmented" role="toolbar" aria-label="工具">
               {TOOLS.map((t) => (
                 <button
                   key={t.id}
@@ -1517,27 +1525,27 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
                   aria-label={t.label}
                   aria-pressed={!contentEditing && tool === t.id}
                   onClick={() => chooseTool(t.id)}
-                  title={`${t.id === "highlight" ? "Automatically highlight selected text" : t.label} (${t.key})`}
+                  title={`${t.id === "highlight" ? "自动高亮所选文本" : t.label} (${t.key})`}
                 >
                   <Icon name={t.icon} size={16} />
                   <span>{t.label}</span>
                 </button>
               ))}
-              <button onClick={startSigning} aria-label="Sign" title="Add a signature"><Icon name="signature" size={16} /><span>Sign</span></button>
+              <button onClick={startSigning} aria-label="签名" title="添加签名"><Icon name="signature" size={16} /><span>签名</span></button>
               <button className={contentEditing ? "on edit-mode-toggle" : "edit-mode-toggle"} aria-pressed={contentEditing}
-                aria-label={contentEditing ? "Exit edit mode" : "Edit mode"} title={contentEditing ? "Exit edit mode" : "Edit existing text and images"}
+                aria-label={contentEditing ? "退出编辑" : "编辑模式"} title={contentEditing ? "退出编辑" : "编辑现有文本和图片"}
                 onClick={() => contentEditing ? leaveEditMode() : chooseTool("select", true)}>
-                <Icon name={contentEditing ? "check" : "edit"} size={16} /><span>{contentEditing ? "Exit edit mode" : "Edit mode"}</span>
+                <Icon name={contentEditing ? "check" : "edit"} size={16} /><span>{contentEditing ? "退出编辑" : "编辑模式"}</span>
               </button>
               {contentEditing && <>
-                <button data-insert-image="" aria-label="Insert image" title={keys("Insert a PNG or JPEG, or paste with Ctrl+V")}
-                  onClick={() => imageFile.current?.click()}><Icon name="camera" size={16} /><span>Insert image</span></button>
-                <input hidden ref={imageFile} type="file" accept="image/png,image/jpeg" aria-label="Image to insert" onChange={event => {
+                <button data-insert-image="" aria-label="插入图片" title={keys("插入 PNG 或 JPEG 图片，或按 Ctrl+V 粘贴")}
+                  onClick={() => imageFile.current?.click()}><Icon name="camera" size={16} /><span>插入图片</span></button>
+                <input hidden ref={imageFile} type="file" accept="image/png,image/jpeg" aria-label="要插入的图片" onChange={event => {
                   const file = event.target.files?.[0]; event.target.value = "";
                   if (file) void insertImage(file);
                 }} />
               </>}
-              {(doc.sourceId || editorDirty) && <button aria-label="Save copy" title="Save edited copy" onClick={download}><Icon name="download" size={16} /><span>Save copy</span></button>}
+              {(doc.sourceId || editorDirty) && <button aria-label="保存副本" title="保存已编辑的副本" onClick={download}><Icon name="download" size={16} /><span>保存副本</span></button>}
             </div>
           )}
         </div>
@@ -1545,33 +1553,33 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
         <div className="topbar-right">
           {doc && (
             <>
-              <IconButton icon="sparkle" label="Ask AI" active={aiOpen} onClick={() => { setHistoryOpen(false); setAiOpen(!aiOpen); }} />
-              <IconButton icon="search" label={keys("Search (Ctrl+F)")} active={searchOpen} onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))} />
+              <IconButton icon="sparkle" label="向 AI 提问" active={aiOpen} onClick={() => { setHistoryOpen(false); setAiOpen(!aiOpen); }} />
+              <IconButton icon="search" label={keys("搜索 (Ctrl+F)")} active={searchOpen} onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))} />
             </>
           )}
           <MoreMenu
             items={[
               ...(doc
                 ? ([
-                    ...(navigation.back ? [{ kind: "action", icon: "chevronLeft", label: "Back", shortcut: keys("Alt+←"), onSelect: () => navigationRef.current?.back() }] : []),
-                    ...(navigation.forward ? [{ kind: "action", icon: "chevronRight", label: "Forward", shortcut: keys("Alt+→"), onSelect: () => navigationRef.current?.forward() }] : []),
+                    ...(navigation.back ? [{ kind: "action", icon: "chevronLeft", label: "返回", shortcut: keys("Alt+←"), onSelect: () => navigationRef.current?.back() }] : []),
+                    ...(navigation.forward ? [{ kind: "action", icon: "chevronRight", label: "前进", shortcut: keys("Alt+→"), onSelect: () => navigationRef.current?.forward() }] : []),
                     ...(navigation.back || navigation.forward ? [{ kind: "divider" }] : []),
-                    { kind: "action", icon: "plus", label: "New tab", shortcut: keys("Ctrl T"), onSelect: () => tabs.library() },
-                    { kind: "action", icon: "close", label: "Close document", shortcut: keys("Ctrl W"), onSelect: () => void tabs.close(tabKey) },
+                    { kind: "action", icon: "plus", label: "新标签页", shortcut: keys("Ctrl T"), onSelect: () => tabs.library() },
+                    { kind: "action", icon: "close", label: "关闭文档", shortcut: keys("Ctrl W"), onSelect: () => void tabs.close(tabKey) },
                     { kind: "divider" },
-                    { kind: "action", icon: "download", label: "Save a copy", shortcut: keys("Ctrl S"), onSelect: download },
-                    { kind: "action", icon: "history", label: "Version history", onSelect: () => { setAiOpen(false); setHistoryOpen(true); } },
-                    { kind: "action", icon: "print", label: "Print", shortcut: keys("Ctrl P"), onSelect: print },
-                    { kind: "action", icon: "info", label: "Document info", onSelect: () => setDialog("info") },
-                    { kind: "action", icon: "search", label: "Recognize text", onSelect: () => pageOcrRef.current?.retry() },
+                    { kind: "action", icon: "download", label: "保存副本", shortcut: keys("Ctrl S"), onSelect: download },
+                    { kind: "action", icon: "history", label: "版本历史", onSelect: () => { setAiOpen(false); setHistoryOpen(true); } },
+                    { kind: "action", icon: "print", label: "打印", shortcut: keys("Ctrl P"), onSelect: print },
+                    { kind: "action", icon: "info", label: "文档信息", onSelect: () => setDialog("info") },
+                    { kind: "action", icon: "search", label: "识别文字", onSelect: () => pageOcrRef.current?.retry() },
                     { kind: "divider" },
-                    { kind: "toggle", icon: "moon", label: "PDF dark mode", checked: night, onSelect: () => setNightTo(!night) },
-                    { kind: "action", icon: "expand", label: "Focus mode", shortcut: "F", onSelect: toggleFocus },
+                    { kind: "toggle", icon: "moon", label: "PDF 深色模式", checked: night, onSelect: () => setNightTo(!night) },
+                    { kind: "action", icon: "expand", label: "专注模式", shortcut: "F", onSelect: toggleFocus },
                   ] as MoreItem[])
                 : []),
-              { kind: "action", icon: "settings", label: "Settings", shortcut: keys("Ctrl ,"), onSelect: () => setDialog("settings") },
-              { kind: "action", icon: "keyboard", label: "Keyboard shortcuts", shortcut: "?", onSelect: () => setDialog("shortcuts") },
-              { kind: "action", icon: "info", label: "About Folio", onSelect: () => setDialog("about") },
+              { kind: "action", icon: "settings", label: "设置", shortcut: keys("Ctrl ,"), onSelect: () => setDialog("settings") },
+              { kind: "action", icon: "keyboard", label: "键盘快捷键", shortcut: "?", onSelect: () => setDialog("shortcuts") },
+              { kind: "action", icon: "info", label: "关于 Folio", onSelect: () => setDialog("about") },
             ]}
           />
         </div>
@@ -1627,12 +1635,12 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
           </div>
           {contentEditing && doc && <ContentEditor key={doc.pdf.loadingTask.docId} ref={contentRef} nextSelection={nextSelection} pdf={doc.pdf} viewer={viewerRef.current!} bus={busRef.current!}
             imageDraft={imageDraft} setImageDraft={setImageDraft} onDirty={setEditorDirty} snapshot={async () => {
-              if (doc.password || await doc.pdf.getPermissions() || (await doc.pdf.getSignatures())?.length) throw new Error("Editing requires an unsigned, unencrypted PDF.");
+              if (doc.password || await doc.pdf.getPermissions() || (await doc.pdf.getSignatures())?.length) throw new Error("编辑需要未签名且未加密的 PDF。");
               const copy = await currentBytes(doc, []);
-              if (!copy || docRef.current !== doc) throw new Error("The document changed. Try again.");
+              if (!copy || docRef.current !== doc) throw new Error("文档已更改。请重试。");
               return copy.bytes;
             }} apply={async (bytes, change) => docRef.current === doc && !!await openBytes(doc.name, bytes, undefined, opening.current!.signal, undefined, { doc, change })} />}
-          {doc && <div className="page-text-status" role="status">{textStatus}{textStatus?.startsWith("Text unavailable") && <button onClick={() => pageOcrRef.current?.retry()}>Try again</button>}</div>}
+          {doc && <div className="page-text-status" role="status">{textStatus}{(textStatus?.startsWith("文字不可用")) && <button onClick={() => pageOcrRef.current?.retry()}>重试</button>}</div>}
 
           {doc && searchOpen && (
             <>
@@ -1642,45 +1650,45 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
           )}
 
           {doc && !contentEditing && PALETTE[tool] && (
-            <div className="color-pill" role="toolbar" aria-label="Annotation options">
+            <div className="color-pill" role="toolbar" aria-label="批注选项">
               {tool === "ink" && (
-                <select className="draw-tool" aria-label="Drawing tool" value={drawTool}
+                <select className="draw-tool" aria-label="绘图工具" value={drawTool}
                   onChange={e => setDrawTool(e.target.value as typeof drawTool)}>
-                  {["Pen", "Rectangle", "Oval", "Arrow"].map(name => <option key={name}>{name}</option>)}
+                  {["Pen", "Rectangle", "Oval", "Arrow"].map(name => <option key={name} value={name}>{DRAW_TOOL_LABELS[name] ?? name}</option>)}
                 </select>
               )}
               {tool === "ink" && drawTool === "Pen" && (
-                <select className="draw-tool" aria-label="Pen width" title="Pen width" defaultValue={markupRef.current?.penWidth ?? 1}
+                <select className="draw-tool" aria-label="画笔宽度" title="画笔宽度" defaultValue={markupRef.current?.penWidth ?? 1}
                   onChange={e => markupRef.current?.setPenWidth(Number(e.target.value))}>
-                  <option value={1}>Thin</option>
-                  <option value={3}>Medium</option>
-                  <option value={6}>Thick</option>
+                  <option value={1}>细</option>
+                  <option value={3}>中</option>
+                  <option value={6}>粗</option>
                 </select>
               )}
-              <div className="color-options" role="radiogroup" aria-label="Color">
+              <div className="color-options" role="radiogroup" aria-label="颜色">
                 {PALETTE[tool]!.map((c) => (
                   <button
                     key={c.hex}
                     className={colors[tool] === c.hex ? "on" : ""}
                     style={{ "--swatch": c.hex } as React.CSSProperties}
                     onClick={() => chooseColor(c.hex)}
-                    title={c.name}
+                    title={COLOR_LABELS[c.name] ?? c.name}
                     role="radio"
                     aria-checked={colors[tool] === c.hex}
                   />
                 ))}
               </div>
               <span className="divider" />
-              <button className="pill-btn" onClick={() => busRef.current!.dispatch("editingaction", { source: null, name: "undo" })} title={keys("Undo (Ctrl+Z)")}>
+              <button className="pill-btn" onClick={() => busRef.current!.dispatch("editingaction", { source: null, name: "undo" })} title={keys("撤销 (Ctrl+Z)")}>
                 <Icon name="undo" size={16} />
               </button>
-              <button className="pill-done" onClick={() => chooseTool("select")}>Done</button>
+              <button className="pill-done" onClick={() => chooseTool("select")}>完成</button>
             </div>
           )}
 
           {doc && (
-            <div className="pill" role="toolbar" aria-label="Navigation">
-              <button className="pill-btn" onClick={() => goTo(page - 1)} disabled={page <= 1} title="Previous page">
+            <div className="pill" role="toolbar" aria-label="导航">
+              <button className="pill-btn" onClick={() => goTo(page - 1)} disabled={page <= 1} title="上一页">
                 <Icon name="chevronUp" size={17} />
               </button>
               <form
@@ -1699,23 +1707,23 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
                   onFocus={(e) => e.target.select()}
                   onBlur={() => setPageInput(String(pageRef.current))}
                   style={{ width: `calc(${Math.max(2, String(numPages).length)}ch + 22px)` }}
-                  aria-label="Page number"
+                  aria-label="页码"
                 />
-                <span className="page-total">of {numPages}</span>
+                <span className="page-total">共 {numPages}</span>
               </form>
-              <button className="pill-btn" onClick={() => goTo(page + 1)} disabled={page >= numPages} title="Next page">
+              <button className="pill-btn" onClick={() => goTo(page + 1)} disabled={page >= numPages} title="下一页">
                 <Icon name="chevronDown" size={17} />
               </button>
               <span className="divider" />
-              <button className="pill-btn" onClick={() => zoom(-1)} title={keys("Zoom out (Ctrl −)")}>
+              <button className="pill-btn" onClick={() => zoom(-1)} title={keys("缩小 (Ctrl −)")}>
                 <Icon name="minus" size={17} />
               </button>
               <ZoomMenu scale={scale} onPick={setScaleValue} spread={spread} onToggleSpread={toggleSpread} />
-              <button className="pill-btn" onClick={() => zoom(1)} title={keys("Zoom in (Ctrl +)")}>
+              <button className="pill-btn" onClick={() => zoom(1)} title={keys("放大 (Ctrl +)")}>
                 <Icon name="plus" size={17} />
               </button>
               <span className="divider wide-only" />
-              <button className="pill-btn wide-only" onClick={rotate} title="Rotate (R)">
+              <button className="pill-btn wide-only" onClick={rotate} title="旋转 (R)">
                 <Icon name="rotate" size={17} />
               </button>
             </div>
@@ -1774,8 +1782,8 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
           )}
 
           {focus && (
-            <button className="exit-focus" onClick={toggleFocus} title="Exit focus mode">
-              <kbd>Esc</kbd> to exit focus mode
+            <button className="exit-focus" onClick={toggleFocus} title="退出专注模式">
+              <kbd>Esc</kbd> 退出专注模式
             </button>
           )}
         </main>
@@ -1804,7 +1812,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
       </div>
 
       {!doc && <Welcome active={active} onPick={pickFile} onOpenUrl={() => openUrlDialog()} onOpenRecent={file => tabs.open([{ kind: "blob", name: file.name, blob: file.data, recentId: file.id }])}
-        onSample={() => tabs.open([{ kind: "sample", name: "Folio sample.pdf" }])} loading={loading} />}
+        onSample={() => tabs.open([{ kind: "sample", name: "Folio 示例.pdf" }])} loading={loading} />}
 
       {loading && doc && <div className="loading-bar" />}
 
@@ -1813,7 +1821,7 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
         <div className="drop-overlay">
           <div className="drop-card">
             <Icon name="upload" size={30} />
-            <p>Drop a PDF or link to open</p>
+            <p>拖放 PDF 或链接以打开</p>
           </div>
         </div>
       )}
@@ -1836,12 +1844,12 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
         scanLanguages={scanLanguages} onScanLanguages={next => {
           setScanLanguages(next);
           try { localStorage.setItem("folio:scan-language", next.join("+")); }
-          catch { flash("Scan languages changed, but couldn't save the preference."); }
+          catch { flash("扫描语言已更改，但无法保存此偏好设置。"); }
         }}
         wheelPaging={wheelPaging} onWheelPaging={(next) => {
           setWheelPaging(next);
           try { localStorage.setItem("folio:wheel-paging", next ? "1" : "0"); }
-          catch { flash("Page scrolling changed, but couldn't save the preference."); }
+          catch { flash("翻页滚动已更改，但无法保存此偏好设置。"); }
         }}
         onOpenChangelog={() => setDialog("changelog")} onClose={() => setDialog(null)} />}
       {/* Closing goes back to Settings, where the changelog is opened from. */}
@@ -1864,8 +1872,8 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
       {updateVersion && (
         <div className="update-card" role="status">
           <div>
-            <strong>Folio {updateVersion} is ready</strong>
-            <span>Restart to update. Installation on close follows your auto-update setting.</span>
+            <strong>Folio {updateVersion} 已就绪</strong>
+            <span>重启以更新。关闭时安装将遵循您的自动更新设置。</span>
           </div>
           <button
             className="btn primary"
@@ -1873,9 +1881,9 @@ export default function App({ tabs, tabKey, upgradeNotes }: { tabs: DocumentTabs
               window.folioDesktop?.installUpdate();
             }}
           >
-            Restart
+            重启
           </button>
-          <button className="pill-btn" onClick={() => setUpdateVersion(null)} aria-label="Later" title="Later">
+          <button className="pill-btn" onClick={() => setUpdateVersion(null)} aria-label="稍后" title="稍后">
             <Icon name="close" size={15} />
           </button>
         </div>

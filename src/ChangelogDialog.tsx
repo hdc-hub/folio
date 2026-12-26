@@ -20,7 +20,7 @@ export function ChangelogDialog({ upgradeNotes, onClose }: { upgradeNotes?: Rele
   const [page, setPage] = useState(0);
   const pages = Math.ceil(releases.length / PAGE_SIZE);
   return (
-    <Modal title="What's new" onClose={onClose}>
+    <Modal title="最新更新" onClose={onClose}>
       <div className="changelog">
         {upgradeNotes ? upgradeNotes.map((r) => (
           <section key={r.version}>
@@ -35,15 +35,15 @@ export function ChangelogDialog({ upgradeNotes, onClose }: { upgradeNotes?: Rele
         ))}
       </div>
       {upgradeNotes ? <div className="upgrade-footer">
-        <span>Read past changes in Settings → About.</span>
-        <button className="btn primary" autoFocus onClick={onClose}>Done</button>
+        <span>在“设置 → 关于”中查看以往变更。</span>
+        <button className="btn primary" autoFocus onClick={onClose}>完成</button>
       </div> : <footer className="history-footer">
-        <nav aria-label="Changelog pages">
-          <button className="btn ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>Newer releases</button>
-          <span aria-live="polite">Page {page + 1} of {pages}</span>
-          <button className="btn ghost" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Older releases</button>
+        <nav aria-label="更新日志分页">
+          <button className="btn ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>较新版本</button>
+          <span aria-live="polite">第 {page + 1} 页，共 {pages} 页</span>
+          <button className="btn ghost" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>较旧版本</button>
         </nav>
-        <a href="https://github.com/Forward-Future/folio-releases/releases" target="_blank" rel="noreferrer">View releases on GitHub</a>
+        <a href="https://github.com/Forward-Future/folio-releases/releases" target="_blank" rel="noreferrer">在 GitHub 上查看发布版本</a>
       </footer>}
     </Modal>
   );

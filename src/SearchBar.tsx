@@ -36,16 +36,16 @@ export function SearchBar({
   const step = (previous: boolean) => query && onFind(query, { again: true, previous, caseSensitive, entireWord });
 
   const status =
-    !query ? "" : result.state === 3 ? "Searching…" : result.total === 0 ? "No results" : `${result.current} of ${result.total}`;
+    !query ? "" : result.state === 3 ? "正在搜索…" : result.total === 0 ? "没有结果" : `${result.current} / ${result.total}`;
 
   return (
     <div className="searchbar" role="search">
       <Icon name="search" size={16} />
       <input
         id="folio-search"
-        aria-label="Find in document"
+        aria-label="在文档中搜索"
         autoFocus
-        placeholder="Find in document"
+        placeholder="在文档中搜索"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {
@@ -60,21 +60,21 @@ export function SearchBar({
         spellCheck={false}
       />
       <span className={`search-status ${query && result.total === 0 && result.state !== 3 && !recognizing ? "miss" : ""}`} role="status">{status}</span>
-      {query && recognizing && <span className="search-progress" role="status">Results may be incomplete while text is being recognized</span>}
-      <button className={`chip ${caseSensitive ? "on" : ""}`} onClick={() => setCase(!caseSensitive)} title="Match case">
+      {query && recognizing && <span className="search-progress" role="status">文本识别期间，结果可能不完整</span>}
+      <button className={`chip ${caseSensitive ? "on" : ""}`} onClick={() => setCase(!caseSensitive)} title="区分大小写">
         Aa
       </button>
-      <button className={`chip ${entireWord ? "on" : ""}`} onClick={() => setWord(!entireWord)} title="Whole words">
+      <button className={`chip ${entireWord ? "on" : ""}`} onClick={() => setWord(!entireWord)} title="全词匹配">
         <u>ab</u>
       </button>
       <span className="divider" />
-      <button className="pill-btn" onClick={() => step(true)} disabled={!result.total} title={keys("Previous (Shift+Enter)")}>
+      <button className="pill-btn" onClick={() => step(true)} disabled={!result.total} title={keys("上一个 (Shift+Enter)")}>
         <Icon name="chevronUp" size={16} />
       </button>
-      <button className="pill-btn" onClick={() => step(false)} disabled={!result.total} title="Next (Enter)">
+      <button className="pill-btn" onClick={() => step(false)} disabled={!result.total} title="下一个 (Enter)">
         <Icon name="chevronDown" size={16} />
       </button>
-      <button className="pill-btn" onClick={onClose} title="Close (Esc)">
+      <button className="pill-btn" onClick={onClose} title="关闭 (Esc)">
         <Icon name="close" size={15} />
       </button>
     </div>

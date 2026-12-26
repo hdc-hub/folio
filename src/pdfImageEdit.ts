@@ -26,10 +26,10 @@ function imageOperands(bytes: Uint8Array, pdf: PDFDocument, resources: PDFDict) 
       operand = object instanceof PDFName ? { key: object, start, end: stream.offset() } : null;
       continue;
     }
-    if (delimiter(c)) throw new Error("Couldn't identify the image placement in this PDF.");
+    if (delimiter(c)) throw new Error("无法识别此 PDF 中的图片位置。");
     while (!stream.done() && !delimiter(stream.peek())) stream.next();
     const token = stream.offset() - start < 4 ? String.fromCharCode(...bytes.subarray(start, stream.offset())) : "";
-    if (token === "BI") throw new Error("Folio can't replace images on pages containing inline image data.");
+    if (token === "BI") throw new Error("Folio 无法替换包含内嵌图片数据的页面上的图片。");
     if (token === "Do" && operand) {
       const image = resources.lookup(operand.key);
       if (image instanceof PDFRawStream && image.dict.get(name("Subtype")) === name("Image")) placements.push(operand);
@@ -75,7 +75,7 @@ async function embedRaster(pdf: PDFDocument, file: File) {
     const header = new DataView(data.buffer);
     checkImageDimensions(header.getUint32(16), header.getUint32(20));
     image = await pdf.embedPng(data);
-  } else throw new Error("Choose a PNG or JPEG image.");
+  } else throw new Error("请选择 PNG 或 JPEG 图片。");
   checkImageDimensions(image.width, image.height);
 
   return { image, orientation };
@@ -89,7 +89,7 @@ const photoTransforms: Matrix[] = [
 
 export async function insertPageImage(source: Uint8Array, number: number, file: File, box: number[], rotation: number) {
   const [l,b,r,t] = box, w = r-l, h = t-b;
-  if (!box.every(Number.isFinite) || w <= 0 || h <= 0 || ![0,90,180,270].includes(rotation)) throw new Error("Choose a position on the page.");
+  if (!box.every(Number.isFinite) || w <= 0 || h <= 0 || ![0,90,180,270].includes(rotation)) throw new Error("请选择页面上的位置。");
   const pdf = await PDFDocument.load(source, { updateMetadata: false });
   const page = pdf.getPage(number-1);
   const { image, orientation } = await embedRaster(pdf, file);
@@ -115,15 +115,15 @@ export async function replacePageImage(source: Uint8Array, pageNumber: number, o
   const page = pdf.getPage(pageNumber - 1).node;
   const resources = page.Resources()?.clone();
   const xObjects = resources?.lookupMaybe(name("XObject"), PDFDict)?.clone();
-  if (!resources || !xObjects) throw new Error("Couldn't find an embedded image on this page.");
+  if (!resources || !xObjects) throw new Error("在此页上找不到嵌入的图片。");
   const contents = page.Contents();
   const streams = contents instanceof PDFArray ? contents.asArray().map(ref => pdf.context.lookup(ref)) : [contents];
   let size = 0;
   const parts = streams.map(s => {
-    if (!(s instanceof PDFRawStream)) throw new Error("Couldn't read this page's image placements.");
+    if (!(s instanceof PDFRawStream)) throw new Error("无法读取此页的图片位置信息。");
     const part = decodePDFRawStream(s).getBytes(MAX_CONTENT - size + 1);
     size += part.length + 1;
-    if (size > MAX_CONTENT) throw new Error("This page's drawing instructions are too large to edit.");
+    if (size > MAX_CONTENT) throw new Error("此页的绘图指令过大，无法编辑。");
     return part;
   });
   const commands = new Uint8Array(size);
@@ -131,7 +131,7 @@ export async function replacePageImage(source: Uint8Array, pageNumber: number, o
   for (const part of parts) { commands.set(part, offset); offset += part.length; commands[offset++] = 10; }
   const placements = imageOperands(commands, pdf, xObjects);
   const place = placements[ordinal];
-  if (placements.length !== count || !place) throw new Error("Couldn't identify this image placement reliably.");
+  if (placements.length !== count || !place) throw new Error("无法可靠地识别此图片位置。");
 
   const { image } = await embedRaster(pdf, file);
 
@@ -148,7 +148,7 @@ export async function replacePageImage(source: Uint8Array, pageNumber: number, o
     offset += part.length + 1;
     return false;
   });
-  if (index < 0) throw new Error("This image placement crosses content streams.");
+  if (index < 0) throw new Error("此图片位置跨越了多个内容流。");
   const part = parts[index], start = place.start - offset, end = place.end - offset;
   const changed = new Uint8Array(part.length - (end - start) + keyBytes.length);
   changed.set(part.subarray(0, start));

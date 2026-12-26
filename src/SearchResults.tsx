@@ -78,15 +78,15 @@ export function SearchResults({ pdf, controller, bus, onSelect }: {
     };
   }, [pdf, controller, bus]);
 
-  return <aside className="search-results" aria-label="Search results">
-    <h3>Matching pages <span>{pageCount}</span></h3>
-    {results.length === 0 && <p className="search-hint">{keys("Search above to see matching pages. Enter and Shift+Enter navigate individual matches.")}</p>}
+  return <aside className="search-results" aria-label="搜索结果">
+    <h3>匹配页面 <span>{pageCount}</span></h3>
+    {results.length === 0 && <p className="search-hint">{keys("在上方搜索可查看匹配页面。按 Enter 和 Shift+Enter 可逐个跳转匹配项。")}</p>}
     <div className="search-result-list">
-      {results.map(result => <button key={result.page} aria-label={"Go to page " + result.page + ", " + result.count + " matches"} onClick={() => onSelect(result.page)}>
-        <strong>Page {result.page} <span>{result.count} {result.count === 1 ? "match" : "matches"}</span></strong>
+      {results.map(result => <button key={result.page} aria-label={"前往第 " + result.page + " 页，" + result.count + " 处匹配"} onClick={() => onSelect(result.page)}>
+        <strong>第 {result.page} 页 <span>{result.count} 处匹配</span></strong>
         <span>{result.before}<mark>{result.match}</mark>{result.after}</span>
       </button>)}
     </div>
-    {pageCount > 100 && <p className="search-hint">Showing the first 100 matching pages. Use Enter to reach every match.</p>}
+    {pageCount > 100 && <p className="search-hint">仅显示前 100 个匹配页面。使用 Enter 可到达每个匹配项。</p>}
   </aside>;
 }

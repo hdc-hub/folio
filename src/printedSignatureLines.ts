@@ -109,7 +109,7 @@ export async function printedSignatureTargets(page: PDFPageProxy): Promise<Signa
       other.transform[5] < rect[3] && other.transform[5] + other.height > rect[1]);
     if (blank) targets.push({ id, label, rect, kind: "line" });
     else if (suggestions < 12) {
-      targets.push({ id, label: label.slice(0, 80) + " (suggested)", rect, kind: "label" });
+      targets.push({ id, label: label.slice(0, 80) + "（建议）", rect, kind: "label" });
       suggestions++;
     }
   }

@@ -1,22 +1,24 @@
 import type { Mark, MarkupState } from "./markup";
 import type { OutlineItem, PDFDocumentProxy } from "./pdf";
 
+const shapeLabels: Record<string, string> = { Rectangle: "矩形", Oval: "椭圆", Arrow: "箭头" };
+
 export function notesMarkdown(name: string, { note, marks, bookmarkedPages }: MarkupState) {
-  const lines = [`# Notes: ${name.replace(/\.pdf$/i, "")}`, ""];
+  const lines = [`# 《${name.replace(/\.pdf$/i, "")}》的笔记`, ""];
   if (note.trim()) lines.push(note.trim(), "");
   for (const mark of marks) {
-    const page = `p. ${mark.page + 1}`;
+    const page = `第 ${mark.page + 1} 页`;
     if (mark.type === "highlight") {
-      lines.push(`> ${mark.text.replace(/\n+/g, " ")} (${page})`);
+      lines.push(`> ${mark.text.replace(/\n+/g, " ")}（${page}）`);
       if (mark.note) lines.push("", mark.note);
       lines.push("");
     } else if (mark.type === "freetext" && mark.text) {
-      lines.push(`- Text box (${page}): ${mark.text}`, "");
+      lines.push(`- 文字框（${page}）：${mark.text}`, "");
     } else if (mark.type === "ink") {
-      lines.push(`- ${mark.shape ?? "Drawing"} (${page})`, "");
+      lines.push(`- ${mark.shape ? shapeLabels[mark.shape] ?? mark.shape : "图形"}（${page}）`, "");
     }
   }
-  if (bookmarkedPages?.length) lines.push("## Bookmarked pages", "", ...bookmarkedPages.map(n => `- p. ${n}`));
+  if (bookmarkedPages?.length) lines.push("## 书签页面", "", ...bookmarkedPages.map(n => `- 第 ${n} 页`));
   return lines.join("\n").trim() + "\n";
 }
 

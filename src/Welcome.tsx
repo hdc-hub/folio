@@ -7,18 +7,18 @@ import { updateSummary } from "./updates";
 
 function timeAgo(t: number) {
   const s = (Date.now() - t) / 1000;
-  if (s < 60) return "Just now";
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  if (s < 86400 * 7) return `${Math.floor(s / 86400)}d ago`;
-  return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (s < 60) return "刚刚";
+  if (s < 3600) return `${Math.floor(s / 60)} 分钟前`;
+  if (s < 86400) return `${Math.floor(s / 3600)} 小时前`;
+  if (s < 86400 * 7) return `${Math.floor(s / 86400)} 天前`;
+  return new Date(t).toLocaleDateString("zh-CN", { month: "short", day: "numeric" });
 }
 
 function UpdateLine({ status }: { status: UpdateStatus }) {
   const desktop = window.folioDesktop!;
   const check = (
     <button className="link version-action" onClick={() => desktop.checkForUpdates()}>
-      Check for updates
+      检查更新
     </button>
   );
   switch (status.state) {
@@ -27,16 +27,16 @@ function UpdateLine({ status }: { status: UpdateStatus }) {
         <>
           {" · "}
           <button className="link version-action" onClick={() => desktop.installUpdate()}>
-            Restart to update to {status.version}
+            重启并更新到 {status.version}
           </button>
         </>
       );
     case "latest":
-      return <> · Up to date · {check}</>;
+      return <> · 已是最新版本 · {check}</>;
     case "error":
       return (
         <>
-          <span title={status.message}> · Couldn't check for updates</span> · {check}
+          <span title={status.message}> · 无法检查更新</span> · {check}
         </>
       );
     case "available":
@@ -44,7 +44,7 @@ function UpdateLine({ status }: { status: UpdateStatus }) {
         <>
           {" · "}
           <button className="link version-action" onClick={() => void desktop.openDownload()}>
-            Download Folio {status.version}
+            下载 Folio {status.version}
           </button>
         </>
       );
@@ -85,15 +85,15 @@ export function Welcome({ active, onPick, onOpenUrl, onOpenRecent, onSample, loa
 
   const forget = async (id: string) => {
     try { await removeRecent(id); setRecent((r) => r.filter((f) => f.id !== id)); setRecentError(null); }
-    catch { setRecentError("Couldn’t remove the recent file and its recognized text. Please try again."); }
+    catch { setRecentError("无法移除最近打开的文件及其已识别文本。请重试。"); }
   };
 
   return (
     <div className="welcome">
       <div className="welcome-inner">
         <div className="hero">
-          <h1>Read beautifully.</h1>
-          <p>A calm, fast PDF reader. Your files never leave this device.</p>
+          <h1>优雅阅读。</h1>
+          <p>安静快速的 PDF 阅读器。您的文件不会离开此设备。</p>
         </div>
 
         <button className="dropzone" onClick={onPick} disabled={loading}>
@@ -101,35 +101,35 @@ export function Welcome({ active, onPick, onOpenUrl, onOpenRecent, onSample, loa
             <Icon name={loading ? "file" : "upload"} size={26} />
           </div>
           <div className="dropzone-text">
-            <strong>{loading ? "Opening…" : "Open a PDF"}</strong>
-            <span>{window.folioDesktop ? "Drop a PDF, a Word document, a link, or a webpage anywhere, or click to browse"
-              : "Drop a PDF, a link, or a webpage anywhere, or click to browse"}</span>
+            <strong>{loading ? "正在打开…" : "打开 PDF"}</strong>
+            <span>{window.folioDesktop ? "将 PDF、Word 文档、链接或网页拖放到任意位置，或点击浏览"
+              : "将 PDF、链接或网页拖放到任意位置，或点击浏览"}</span>
           </div>
           <kbd>{keys("Ctrl O")}</kbd>
         </button>
 
         <div className="welcome-links">
           <button className="link" onClick={onOpenUrl} disabled={loading}>
-            <Icon name="link" size={15} /> Open from URL
+            <Icon name="link" size={15} /> 通过 URL 打开
           </button>
           <button className="link" onClick={onSample}>
-            <Icon name="book" size={15} /> Try a sample document
+            <Icon name="book" size={15} /> 试用示例文档
           </button>
         </div>
 
         {recent.length > 0 && (
           <section className="recent">
             <div className="recent-head">
-              <h3>Recent</h3>
+              <h3>最近打开</h3>
               <button
                 className="link"
                 onClick={async () => {
-                  if (!confirm("Remove all recent files and all saved recognized text from this device?")) return;
+                  if (!confirm("要从此设备移除所有最近打开的文件及所有已保存的已识别文本吗？")) return;
                   try { await clearRecent(); setRecent([]); setRecentError(null); }
-                  catch { setRecentError("Couldn’t clear recent files and recognized text. Please try again."); }
+                  catch { setRecentError("无法清除最近打开的文件和已识别文本。请重试。"); }
                 }}
               >
-                Clear all
+                全部清除
               </button>
             </div>
             {recentError && <p role="alert">{recentError}</p>}
@@ -145,12 +145,12 @@ export function Welcome({ active, onPick, onOpenUrl, onOpenRecent, onSample, loa
                   <div className="recent-meta">
                     <strong title={f.name}>{f.name.replace(/\.pdf$/i, "")}</strong>
                     <span>
-                      {timeAgo(f.openedAt)} · {f.pages} {f.pages === 1 ? "page" : "pages"} · {formatBytes(f.size)}
+                      {timeAgo(f.openedAt)} · {f.pages} 页 · {formatBytes(f.size)}
                     </span>
                   </div>
                   <button
                     className="recent-remove"
-                    title="Remove from recent"
+                    title="从最近打开中移除"
                     onClick={(e) => {
                       e.stopPropagation();
                       forget(f.id);

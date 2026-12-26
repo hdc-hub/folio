@@ -24,7 +24,7 @@ export type EditorReply = { page: number; targets: EditTarget[] } | { bytes: Uin
 
 const ready = (async () => {
   const response = await fetch(wasmUrl);
-  if (!response.ok) throw new Error("Couldn't load the PDF editor.");
+  if (!response.ok) throw new Error("无法加载 PDF 编辑器。");
   const engine = await init({ wasmBinary: await response.arrayBuffer() });
   engine.PDFiumExt_Init();
   return engine;
@@ -33,26 +33,26 @@ let source: Uint8Array;
 
 function buffer<T>(m: WrappedPdfiumModule, size: number, use: (ptr: number) => T): T {
   const ptr = m.pdfium.wasmExports.malloc(size);
-  if (!ptr) throw new Error("There isn't enough memory to edit this PDF.");
+  if (!ptr) throw new Error("内存不足，无法编辑此 PDF。");
   try { return use(ptr); } finally { m.pdfium.wasmExports.free(ptr); }
 }
 
 async function withDocument<T>(m: WrappedPdfiumModule, bytes: Uint8Array, password: string, use: (doc: number) => T | Promise<T>) {
   const ptr = m.pdfium.wasmExports.malloc(bytes.length);
-  if (!ptr) throw new Error("There isn't enough memory to edit this PDF.");
+  if (!ptr) throw new Error("内存不足，无法编辑此 PDF。");
   try {
     m.pdfium.HEAPU8.set(bytes, ptr);
     const doc = m.FPDF_LoadMemDocument(ptr, bytes.length, password);
-    if (!doc) throw new Error("Couldn't open this PDF for editing.");
+    if (!doc) throw new Error("无法打开此 PDF 进行编辑。");
     try { return await use(doc); } finally { m.FPDF_CloseDocument(doc); }
   } finally { m.pdfium.wasmExports.free(ptr); }
 }
 
 async function withPage<T>(m: WrappedPdfiumModule, bytes: Uint8Array, number: number, use: (doc: number, page: number) => T | Promise<T>) {
   return withDocument(m, bytes, "", async doc => {
-    if (m.EPDF_IsEncrypted(doc) || m.FPDF_GetSignatureCount(doc) > 0) throw new Error("Editing requires an unsigned, unencrypted PDF.");
+    if (m.EPDF_IsEncrypted(doc) || m.FPDF_GetSignatureCount(doc) > 0) throw new Error("编辑需要未签名且未加密的 PDF。");
     const page = m.FPDF_LoadPage(doc, number - 1);
-    if (!page) throw new Error("Couldn't open this page.");
+    if (!page) throw new Error("无法打开此页。");
     try { return await use(doc, page); } finally { m.FPDF_ClosePage(page); }
   });
 }
@@ -102,7 +102,7 @@ function objectText(m: WrappedPdfiumModule, page: number) {
   if (!textPage) return chars;
   try {
     const count = m.FPDFText_CountChars(textPage);
-    if (count > 200000) throw new Error("This page contains too much text to edit.");
+    if (count > 200000) throw new Error("此页文字过多，无法编辑。");
     for (let i = 0; i < count; i++) {
       if (m.FPDFText_IsGenerated(textPage, i)) continue;
       const object = m.FPDFText_GetTextObject(textPage, i);
@@ -118,7 +118,7 @@ function objectText(m: WrappedPdfiumModule, page: number) {
 
 function pageView(m: WrappedPdfiumModule, page: number) {
   const count = m.FPDFPage_CountObjects(page);
-  if (count > 20000) throw new Error("This page has too many objects to edit.");
+  if (count > 20000) throw new Error("此页对象过多，无法编辑。");
   const chars = objectText(m, page);
   const targets: EditTarget[] = [];
   let imageCount = 0;
@@ -139,7 +139,7 @@ function pageView(m: WrappedPdfiumModule, page: number) {
         continue;
       }
       if (type === 3) {
-        if (box[2] > box[0] && box[3] > box[1]) targets.push({ index, end: index, ordinal, kind: "image", label: `Image ${ordinal + 1}`, box });
+        if (box[2] > box[0] && box[3] > box[1]) targets.push({ index, end: index, ordinal, kind: "image", label: `图片 ${ordinal + 1}`, box });
         continue;
       }
       const mode = m.FPDFTextObj_GetTextRenderMode(obj);
@@ -212,13 +212,13 @@ function pageView(m: WrappedPdfiumModule, page: number) {
 
 function save(m: WrappedPdfiumModule, doc: number) {
   const writer = m.PDFiumExt_OpenFileWriter();
-  if (!writer) throw new Error("Couldn't create an edited copy.");
+  if (!writer) throw new Error("无法创建编辑后的副本。");
   try {
-    if (!m.FPDF_SaveAsCopy(doc, writer, 2)) throw new Error("Couldn't write the edited PDF.");
+    if (!m.FPDF_SaveAsCopy(doc, writer, 2)) throw new Error("无法写入编辑后的 PDF。");
     const size = m.PDFiumExt_GetFileWriterSize(writer);
     checkPdfSize(size);
     return buffer(m, size, ptr => {
-      if (m.PDFiumExt_GetFileWriterData(writer, ptr, size) !== size) throw new Error("Couldn't read the edited PDF.");
+      if (m.PDFiumExt_GetFileWriterData(writer, ptr, size) !== size) throw new Error("无法读取编辑后的 PDF。");
       return (m.pdfium.HEAPU8 as Uint8Array).slice(ptr, ptr + size);
     });
   } finally { m.PDFiumExt_CloseFileWriter(writer); }
@@ -227,29 +227,29 @@ function save(m: WrappedPdfiumModule, doc: number) {
 // Keep the shaped glyphs together as a vector form, in the original object's stacking position.
 // The standard ActualText entry preserves the logical string, including marks and ligatures.
 async function replaceArabic(m: WrappedPdfiumModule, doc: number, page: number, target: EditTarget, text: string) {
-  if (text.length > 32767 || /[\u0000-\u001f]/u.test(text)) throw new Error("Enter a single line of text.");
+  if (text.length > 32767 || /[\u0000-\u001f]/u.test(text)) throw new Error("请输入单行文字。");
   if (unsupportedDirection(target.label) || unsupportedDirection(text)) throw new Error(RIGHT_TO_LEFT_MESSAGE);
   const style = target.style!, [a,b,c,d,x,y] = style.matrix!;
   const size = style.size / Math.hypot(c,d);
-  if (!Number.isFinite(size) || size <= 0 || a*d === b*c) throw new Error("Couldn't measure this text.");
+  if (!Number.isFinite(size) || size <= 0 || a*d === b*c) throw new Error("无法测量此文字。");
   const color = style.color.match(/\d+/g)!.map(Number);
   const line = text ? await arabicLine(text, size, style.bold, color) : null;
   for (let i = target.end; i >= target.index; i--) {
     const fragment = m.FPDFPage_GetObject(page, i);
-    if (!m.FPDFPage_RemoveObject(page, fragment)) throw new Error("Couldn't replace the full text run.");
+    if (!m.FPDFPage_RemoveObject(page, fragment)) throw new Error("无法替换完整的文字段。");
     m.FPDFPageObj_Destroy(fragment);
   }
   if (!line) return;
   buffer(m, line.bytes.length, data => {
     m.pdfium.HEAPU8.set(line.bytes, data);
     const src = m.FPDF_LoadMemDocument(data, line.bytes.length, "");
-    if (!src) throw new Error("Couldn't embed the edited text.");
+    if (!src) throw new Error("无法嵌入编辑后的文字。");
     try {
       const imported = m.FPDF_NewXObjectFromPage(doc, src, 0);
-      if (!imported) throw new Error("Couldn't embed the edited text.");
+      if (!imported) throw new Error("无法嵌入编辑后的文字。");
       try {
         const form = m.FPDF_NewFormObjectFromXObject(imported);
-        if (!form) throw new Error("Couldn't create the edited text.");
+        if (!form) throw new Error("无法创建编辑后的文字。");
         let inserted = false;
         try {
           const anchor = style.anchor;
@@ -257,7 +257,7 @@ async function replaceArabic(m: WrappedPdfiumModule, doc: number, page: number, 
           const base = anchor ? anchor[1]-b*line.width : y;
           buffer(m, 24, ptr => {
             m.pdfium.HEAPF32.set([a,b,c,d,left-c*line.baseline,base-d*line.baseline], ptr/4);
-            if (!m.FPDFPageObj_SetMatrix(form, ptr)) throw new Error("Couldn't place the edited text.");
+            if (!m.FPDFPageObj_SetMatrix(form, ptr)) throw new Error("无法放置编辑后的文字。");
           });
           const mark = m.FPDFPageObj_AddMark(form, "Span");
           const metadata = JSON.stringify([size, line.baseline, line.width, +style.bold, ...color]);
@@ -270,7 +270,7 @@ async function replaceArabic(m: WrappedPdfiumModule, doc: number, page: number, 
               m.pdfium.HEAPU8.set(logical,ptr);
               return m.FPDFPageObjMark_SetBlobParam(doc,form,mark,"ActualText",ptr,logical.length);
             });
-          if (!tagged || !m.FPDFPage_InsertObjectAtIndex(page, form, target.index)) throw new Error("Couldn't insert the edited text.");
+          if (!tagged || !m.FPDFPage_InsertObjectAtIndex(page, form, target.index)) throw new Error("无法插入编辑后的文字。");
           inserted = true;
         } finally { if (!inserted) m.FPDFPageObj_Destroy(form); }
       } finally { m.FPDF_CloseXObject(imported); }
@@ -281,23 +281,23 @@ async function replaceArabic(m: WrappedPdfiumModule, doc: number, page: number, 
 function replaceText(m: WrappedPdfiumModule, page: number, target: EditTarget, text: string) {
   const obj = m.FPDFPage_GetObject(page, target.index);
   if (m.FPDFPageObj_GetType(obj) !== 1 || text.length > 32767 || /[\u0000-\u001f]/u.test(text)) {
-    throw new Error("Enter a single line of text.");
+    throw new Error("请输入单行文字。");
   }
   if (unsupportedDirection(target.label) || unsupportedDirection(text)) throw new Error(RIGHT_TO_LEFT_MESSAGE);
   const firstToRemove = text ? target.index + 1 : target.index;
   for (let i = target.end; i >= firstToRemove; i--) {
     const fragment = m.FPDFPage_GetObject(page, i);
-    if (!m.FPDFPage_RemoveObject(page, fragment)) throw new Error("Couldn't replace the full text run.");
+    if (!m.FPDFPage_RemoveObject(page, fragment)) throw new Error("无法替换完整的文字段。");
     m.FPDFPageObj_Destroy(fragment);
   }
   if (!text) return;
   const size = (text.length + 1) * 2;
   buffer(m, size, ptr => {
     m.pdfium.stringToUTF16(text, ptr, size);
-    if (!m.FPDFText_SetText(obj, ptr)) throw new Error("Couldn't change this text.");
+    if (!m.FPDFText_SetText(obj, ptr)) throw new Error("无法更改此文字。");
   });
   // Subset fonts can silently substitute a missing glyph. Read back the changed object before accepting it.
-  if (objectText(m, page).get(obj)?.label !== text) throw new Error("This font can't display all of those characters.");
+  if (objectText(m, page).get(obj)?.label !== text) throw new Error("此字体无法显示其中某些字符。");
 }
 
 self.onmessage = async ({ data }: MessageEvent<EditorRequest>) => {
@@ -309,7 +309,7 @@ self.onmessage = async ({ data }: MessageEvent<EditorRequest>) => {
         for (const [index, degrees] of data.rotations.entries()) {
           if (!degrees) continue;
           const handle = m.FPDF_LoadPage(doc, index);
-          if (!handle) throw new Error("Couldn't open the page to rotate.");
+          if (!handle) throw new Error("无法打开要旋转的页面。");
           try { m.FPDFPage_SetRotation(handle, (m.FPDFPage_GetRotation(handle) + degrees / 90) % 4); }
           finally { m.FPDF_ClosePage(handle); }
         }
@@ -329,17 +329,17 @@ self.onmessage = async ({ data }: MessageEvent<EditorRequest>) => {
       if (change.kind === "insertImage") return insertPageImage(snapshot, page, change.file, change.box, change.rotation);
       const { targets, imageCount } = pageView(m, handle);
       const target = targets.find(t => t.index === change.index && t.kind === change.kind);
-      if (!target) throw new Error("Select the item again.");
+      if (!target) throw new Error("请重新选择该项。");
       if (change.kind === "image") return replacePageImage(snapshot, page, target.ordinal!, imageCount, change.file);
       if (target.fitted || isArabicText(target.label) || isArabicText(change.text)) await replaceArabic(m, doc, handle, target, change.text);
       else replaceText(m, handle, target, change.text);
-      if (!m.FPDFPage_GenerateContent(handle)) throw new Error("Couldn't write this page.");
+      if (!m.FPDFPage_GenerateContent(handle)) throw new Error("无法写入此页。");
       return save(m, doc);
     });
     const bytes = await result;
     self.postMessage({ bytes } satisfies EditorReply, { transfer: [bytes.buffer as ArrayBuffer] });
   } catch (reason) {
-    self.postMessage({ error: reason instanceof Error ? reason.message : "Couldn't edit this PDF.",
+    self.postMessage({ error: reason instanceof Error ? reason.message : "无法编辑此 PDF。",
       page: "page" in data && !("change" in data) ? data.page : undefined } satisfies EditorReply);
   }
 };

@@ -17,6 +17,11 @@ export interface SelectionInfo {
 
 const POPOVER_H = 86;
 
+// 显示用中文名；palette 的 name 原值仍传给 pdf.js。
+const COLOR_LABELS: Record<string, string> = {
+  Yellow: "黄色", Green: "绿色", Blue: "蓝色", Pink: "粉色", Red: "红色", Black: "黑色", Purple: "紫色",
+};
+
 /** Tracks the reader's text selection inside the document (hidden while the mouse is still dragging). */
 export function useTextSelection(container: HTMLElement | null, enabled: boolean, pdf: PDFDocumentProxy | undefined) {
   const [info, setInfo] = useState<(SelectionInfo & { pdf: PDFDocumentProxy }) | null>(null);
@@ -99,30 +104,30 @@ export function SelectionPopover({ info, stageWidth, colors, current, onHighligh
     <div
       className="selection-popover"
       role="dialog"
-      aria-label="Selected text"
+      aria-label="所选文本"
       style={place(info, width, POPOVER_H, stageWidth)}
       // Keep the text selection alive while clicking buttons (but let the note field take focus).
       onMouseDown={(e) => { if (!(e.target as HTMLElement).closest("input")) e.preventDefault(); }}
     >
-      <div className="pop-row" role="toolbar" aria-label="Highlight">
+      <div className="pop-row" role="toolbar" aria-label="高亮">
         {colors.map((c) => (
           <button
             key={c.hex}
             className={`swatch-btn ${c.hex === current ? "on" : ""}`}
             style={{ "--swatch": c.hex } as React.CSSProperties}
-            title={`Highlight ${c.name.toLowerCase()}${c.hex === current ? " (H)" : ""}`}
-            aria-label={`Highlight ${c.name.toLowerCase()}`}
+            title={`以${COLOR_LABELS[c.name] ?? c.name}高亮${c.hex === current ? " (H)" : ""}`}
+            aria-label={`以${COLOR_LABELS[c.name] ?? c.name}高亮`}
             onClick={() => onHighlight(c.hex, note.trim())}
           />
         ))}
         <span className="divider" />
-        <button className="pop-btn" onClick={onAsk} title="Ask AI about this passage">
-          <Icon name="sparkle" size={15} /> Ask AI
+        <button className="pop-btn" onClick={onAsk} title="向 AI 提问此段落">
+          <Icon name="sparkle" size={15} /> 向 AI 提问
         </button>
         <button
           className="pop-btn icon-only"
-          title={copy === "done" ? "Copied" : copy === "failed" ? "Copy failed" : "Copy"}
-          aria-label="Copy"
+          title={copy === "done" ? "已复制" : copy === "failed" ? "复制失败" : "复制"}
+          aria-label="复制"
           onClick={async () => {
             const ok = await copyText(info.text);
             setCopy(ok ? "done" : "failed");
@@ -135,8 +140,8 @@ export function SelectionPopover({ info, stageWidth, colors, current, onHighligh
       <input
         className="pop-note"
         value={note}
-        placeholder="Add a note… (Enter to highlight)"
-        aria-label="Note for this highlight"
+        placeholder="添加笔记…（按 Enter 高亮）"
+        aria-label="此高亮的笔记"
         onFocus={onPin}
         onChange={(e) => setNote(e.target.value)}
         onKeyDown={(e) => {
@@ -165,27 +170,27 @@ export function HighlightMenu({ rect, stageWidth, colors, current, hasNote, onRe
   const width = 30 * colors.length + 300;
   const anchor = { x: (rect.left + rect.right) / 2, top: rect.top, bottom: rect.bottom };
   return (
-    <div className="selection-popover" role="toolbar" aria-label="Highlight" style={place(anchor, width, 44, stageWidth)}>
+    <div className="selection-popover" role="toolbar" aria-label="高亮" style={place(anchor, width, 44, stageWidth)}>
       <div className="pop-row">
         {colors.map((c) => (
           <button
             key={c.hex}
             className={`swatch-btn ${c.hex.toLowerCase() === current.toLowerCase() ? "on" : ""}`}
             style={{ "--swatch": c.hex } as React.CSSProperties}
-            title={`Change to ${c.name.toLowerCase()}`}
-            aria-label={`Change to ${c.name.toLowerCase()}`}
+            title={`改为${COLOR_LABELS[c.name] ?? c.name}`}
+            aria-label={`改为${COLOR_LABELS[c.name] ?? c.name}`}
             onClick={() => onRecolor(c.hex)}
           />
         ))}
         <span className="divider" />
-        <button className="pop-btn" onClick={onNote} title={hasNote ? "Edit note" : "Add a note"}>
-          <Icon name="note" size={15} /> {hasNote ? "Edit note" : "Note"}
+        <button className="pop-btn" onClick={onNote} title={hasNote ? "编辑笔记" : "添加笔记"}>
+          <Icon name="note" size={15} /> {hasNote ? "编辑笔记" : "笔记"}
         </button>
-        <button className="pop-btn" onClick={onAsk} title="Ask AI about this highlight">
-          <Icon name="sparkle" size={15} /> Ask AI
+        <button className="pop-btn" onClick={onAsk} title="向 AI 提问此高亮">
+          <Icon name="sparkle" size={15} /> 向 AI 提问
         </button>
-        <button className="pop-btn danger" onClick={onRemove} title="Remove highlight (Delete)">
-          <Icon name="trash" size={15} /> Remove
+        <button className="pop-btn danger" onClick={onRemove} title="移除高亮 (Delete)">
+          <Icon name="trash" size={15} /> 移除
         </button>
       </div>
     </div>
@@ -215,12 +220,12 @@ export function NoteBox({ anchor, stageWidth, quote, initial, onSave, onClose }:
     onClose();
   };
   return (
-    <div className="note-box" role="dialog" aria-label="Note" style={place(anchor, 320, 170, stageWidth)}>
+    <div className="note-box" role="dialog" aria-label="笔记" style={place(anchor, 320, 170, stageWidth)}>
       {quote && <blockquote>{quote.length > 140 ? quote.slice(0, 140) + "…" : quote}</blockquote>}
       <textarea
         ref={ref}
         value={value}
-        placeholder="Add a note…"
+        placeholder="添加笔记…"
         rows={3}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
@@ -229,9 +234,9 @@ export function NoteBox({ anchor, stageWidth, quote, initial, onSave, onClose }:
         }}
       />
       <div className="note-actions">
-        <span className="hint">{keys("Ctrl+Enter to save")}</span>
-        <button className="btn ghost" onClick={onClose}>Cancel</button>
-        <button className="btn primary" onClick={save}>Save</button>
+        <span className="hint">{keys("Ctrl+Enter 保存")}</span>
+        <button className="btn ghost" onClick={onClose}>取消</button>
+        <button className="btn primary" onClick={save}>保存</button>
       </div>
     </div>
   );

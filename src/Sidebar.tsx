@@ -71,7 +71,7 @@ export function Sidebar({ pdf, page, rotation, onSelectPage, onSelectDest, draft
       for (const file of files) {
         const source = await loadPdf(await readPdfBlob(file, request.signal), request.signal);
         opened.push(source);
-        if (await isEncrypted(source)) throw new Error("Protected PDFs cannot be inserted.");
+        if (await isEncrypted(source)) throw new Error("受保护的 PDF 无法插入。");
         checkPageCount(draft.pages.length + added.length + source.numPages);
         const entry = { pdf: source, name: file.name };
         for (let page = 1; page <= source.numPages; page++) added.push({ page, source: entry });
@@ -83,7 +83,7 @@ export function Sidebar({ pdf, page, rotation, onSelectPage, onSelectDest, draft
       onDraft(withPages(draft, [...draft.pages.slice(0, index), ...added, ...draft.pages.slice(index)]));
     } catch (error) {
       if (!request.signal.aborted) setImportError(error instanceof Error && error.name === "PasswordException"
-        ? "Protected PDFs cannot be inserted." : error instanceof Error ? error.message : "Couldn’t insert that PDF.");
+        ? "受保护的 PDF 无法插入。" : error instanceof Error ? error.message : "无法插入该 PDF。");
     } finally {
       for (const source of opened) void source.loadingTask.destroy().catch(() => {});
       if (importRequest.current === request) { importRequest.current = null; setImporting(false); }
@@ -110,7 +110,7 @@ export function Sidebar({ pdf, page, rotation, onSelectPage, onSelectDest, draft
   };
 
   return <>
-    <input hidden ref={fileInput} type="file" multiple aria-label="PDF to insert" accept="application/pdf,.pdf" onChange={event => {
+    <input hidden ref={fileInput} type="file" multiple aria-label="要插入的 PDF" accept="application/pdf,.pdf" onChange={event => {
       const files = Array.from(event.currentTarget.files ?? []);
       event.currentTarget.value = "";
       void insertFiles(files, insertionIndex.current);
@@ -121,19 +121,19 @@ export function Sidebar({ pdf, page, rotation, onSelectPage, onSelectDest, draft
     <aside className={`sidebar tab-${tab}`}>
       <div className="sidebar-tabs" role="tablist">
         <button role="tab" aria-selected={tab === "pages"} className={tab === "pages" ? "on" : ""} onClick={() => setTab("pages")}>
-          Pages
+          页面
         </button>
         <button role="tab" aria-selected={tab === "outline"} className={tab === "outline" ? "on" : ""} onClick={() => setTab("outline")}>
-          Outline
+          大纲
         </button>
         <button role="tab" aria-selected={tab === "notes"} className={tab === "notes" ? "on" : ""} onClick={() => setTab("notes")}>
-          Notes{noteCount > 0 && <span className="tab-count">{noteCount}</span>}
+          笔记{noteCount > 0 && <span className="tab-count">{noteCount}</span>}
         </button>
       </div>
       {tab === "pages" && (
         <button type="button" className="bookmark-filter" aria-pressed={bookmarkedOnly} disabled={bookmarkedPages === null}
-          title={bookmarkedOnly ? "Show all pages" : "Show bookmarked pages"} onClick={() => setBookmarkedOnly(only => !only)}>
-          <Icon name="bookmark" size={13} /> Bookmarked
+          title={bookmarkedOnly ? "显示所有页面" : "显示已书签的页面"} onClick={() => setBookmarkedOnly(only => !only)}>
+          <Icon name="bookmark" size={13} /> 已书签
         </button>
       )}
       <div className="sidebar-scroll">
@@ -146,7 +146,7 @@ export function Sidebar({ pdf, page, rotation, onSelectPage, onSelectDest, draft
         ) : outline === null ? null : outline.length === 0 ? (
           <div className="empty-outline">
             <Icon name="list" size={22} />
-            <p>This document has no outline.</p>
+            <p>此文档没有大纲。</p>
           </div>
         ) : (
           <ul className="outline">
@@ -159,7 +159,7 @@ export function Sidebar({ pdf, page, rotation, onSelectPage, onSelectDest, draft
       {tab !== "notes" && (
         <div className="organize-actions">
           <button className="link small" onClick={() => organize()}>
-            <Icon name="grid" size={14} /> Organize pages
+            <Icon name="grid" size={14} /> 整理页面
           </button>
         </div>
       )}
@@ -173,7 +173,7 @@ function OutlineNode({ item, onSelect, depth }: { item: OutlineItem; onSelect: (
   return (
     <li>
       <div className="outline-row" style={{ paddingLeft: 8 + depth * 14 }}>
-        <button className={`outline-toggle ${hasKids ? "" : "hidden"} ${open ? "open" : ""}`} onClick={() => setOpen(!open)} tabIndex={hasKids ? 0 : -1} aria-label="Expand">
+        <button className={`outline-toggle ${hasKids ? "" : "hidden"} ${open ? "open" : ""}`} onClick={() => setOpen(!open)} tabIndex={hasKids ? 0 : -1} aria-label="展开">
           <Icon name="chevronRight" size={13} />
         </button>
         <button
@@ -335,7 +335,7 @@ function PageOrganizer({ pdf, page, rotation, onSelect, draft, onDraft, onSave, 
   }, []);
 
   return (
-    <aside ref={ref} className="sidebar sidebar-organizer" aria-label="Organize pages"
+    <aside ref={ref} className="sidebar sidebar-organizer" aria-label="整理页面"
       onDragOver={event => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
       onDrop={event => {
         if (!event.dataTransfer.files.length) return;
@@ -343,47 +343,47 @@ function PageOrganizer({ pdf, page, rotation, onSelect, draft, onDraft, onSave, 
         if (!saving && insertAllowed) void onInsert(Array.from(event.dataTransfer.files), insertion);
       }}>
       <div className="organize-head">
-        <strong>Organize pages</strong>
-        <p>Drag a page to move it. {keys("Ctrl")}-click or Shift-click to select several pages. Save the result as a new PDF.</p>
-        <div className="organize-tools" role="toolbar" aria-label="Page tools">
-          <button className="pill-btn" disabled={saving || !selected.length} title="Rotate left" aria-label="Rotate left"
+        <strong>整理页面</strong>
+        <p>拖动页面即可移动它。按住 {keys("Ctrl")} 点击或按住 Shift 点击可选择多个页面。将结果另存为新 PDF。</p>
+        <div className="organize-tools" role="toolbar" aria-label="页面工具">
+          <button className="pill-btn" disabled={saving || !selected.length} title="向左旋转" aria-label="向左旋转"
             onClick={() => change(rotatePages(draft.pages, new Set(selected), -90))}><Icon name="rotateLeft" size={16} /></button>
-          <button className="pill-btn" disabled={saving || !selected.length} title="Rotate right" aria-label="Rotate right"
+          <button className="pill-btn" disabled={saving || !selected.length} title="向右旋转" aria-label="向右旋转"
             onClick={() => change(rotatePages(draft.pages, new Set(selected), 90))}><Icon name="rotate" size={16} /></button>
           <button className="pill-btn" onClick={remove} disabled={!canDelete}
-            aria-label={selected.length > 1 ? `Delete ${selected.length} pages` : "Delete page"} title="Delete (Delete)">
+            aria-label={selected.length > 1 ? `删除 ${selected.length} 个页面` : "删除页面"} title="删除（Delete）">
             <Icon name="trash" size={16} />
           </button>
           <span className="organize-tools-gap" />
           <button className="pill-btn" onClick={() => step(true)} disabled={saving || !draft.undo.length}
-            aria-label="Undo" title={keys("Undo (Ctrl+Z)")}>
+            aria-label="撤销" title={keys("撤销 (Ctrl+Z)")}>
             <Icon name="undo" size={16} />
           </button>
           <button className="pill-btn" onClick={() => step(false)} disabled={saving || !draft.redo.length}
-            aria-label="Redo" title={keys("Redo (Ctrl+Shift+Z)")}>
+            aria-label="重做" title={keys("重做 (Ctrl+Shift+Z)")}>
             <Icon name="redo" size={16} />
           </button>
         </div>
         <div className="organize-insert">
           <button className="link small" disabled={!insertAllowed || saving} onClick={() => onChooseFile(insertion)}>
-            {importing ? "Inserting…" : "Insert PDF…"}
+            {importing ? "正在插入…" : "插入 PDF…"}
           </button>
-          <select aria-label="Insert pages at" value={placement} disabled={!insertAllowed || saving}
+          <select aria-label="插入页面位置" value={placement} disabled={!insertAllowed || saving}
             onChange={event => setPlacement(event.target.value)}>
-            <option value="after">After selected page</option><option value="before">Before selected page</option>
-            <option value="start">Start of document</option><option value="end">End of document</option>
+            <option value="after">所选页面之后</option><option value="before">所选页面之前</option>
+            <option value="start">文档开头</option><option value="end">文档末尾</option>
           </select>
         </div>
-        {!insertAllowed && <p>Inserting pages requires an unencrypted PDF.</p>}
+        {!insertAllowed && <p>插入页面需要未加密的 PDF。</p>}
         {importError && <p role="alert">{importError}</p>}
         {active && <form className="page-field" onSubmit={e => {
           e.preventDefault();
           move(active.key, (e.currentTarget.elements.namedItem("position") as HTMLInputElement).valueAsNumber);
         }}>
-          <label htmlFor="page-position">Move page {active.page} to</label>
+          <label htmlFor="page-position">将第 {active.page} 页移动到</label>
           <input key={`${active.key}-${position}`} id="page-position" name="position" type="number" required
             min={1} max={rows.length} defaultValue={position} disabled={saving} />
-          <button className="link small" disabled={saving}>Move</button>
+          <button className="link small" disabled={saving}>移动</button>
         </form>}
       </div>
       <div className="sidebar-scroll">
@@ -391,11 +391,11 @@ function PageOrganizer({ pdf, page, rotation, onSelect, draft, onDraft, onSave, 
           rows={rows} activeKey={activeKey} picks={{ selected: picked, onPick: pick }} onMove={saving ? undefined : move} />
       </div>
       <div className="organize-actions">
-        <button className="btn ghost" onClick={() => onDraft(null)} disabled={saving}>{onOpenCopy ? "Done" : "Cancel"}</button>
-        <button className="btn primary" onClick={save} disabled={!changed || saving}>{saving ? "Saving…" : "Save organized copy"}</button>
+        <button className="btn ghost" onClick={() => onDraft(null)} disabled={saving}>{onOpenCopy ? "完成" : "取消"}</button>
+        <button className="btn primary" onClick={save} disabled={!changed || saving}>{saving ? "正在保存…" : "保存整理后的副本"}</button>
       </div>
       {onOpenCopy && <div className="organize-actions"><button className="link small" onClick={onOpenCopy}>
-        <Icon name="book" size={14} /> Open organized copy
+        <Icon name="book" size={14} /> 打开整理后的副本
       </button></div>}
     </aside>
   );
@@ -429,7 +429,7 @@ function PageMenu({ target, count, all, insertAllowed, onExport, onOrganize, onC
   const dismiss = () => { onClose(); target.thumbnail.focus({ preventScroll: true }); };
   const run = (action: () => void) => () => { dismiss(); action(); };
   return createPortal(
-    <div ref={ref} className="menu page-export-menu" role="menu" aria-label="Page actions" onKeyDown={e => {
+    <div ref={ref} className="menu page-export-menu" role="menu" aria-label="页面操作" onKeyDown={e => {
       if (e.key === "Escape" || e.key === "Tab") { e.stopPropagation(); dismiss(); }
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
       e.preventDefault();
@@ -437,16 +437,16 @@ function PageMenu({ target, count, all, insertAllowed, onExport, onOrganize, onC
       const at = items.indexOf(document.activeElement as HTMLButtonElement);
       items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
     }}>
-      <button role="menuitem" disabled={!insertAllowed} onClick={run(() => onOrganize("insert"))}><Icon name="plus" size={16} />Insert PDF after selection…</button>
-      <button role="menuitem" onClick={run(() => onOrganize("left"))}><Icon name="rotateLeft" size={16} />Rotate left</button>
-      <button role="menuitem" onClick={run(() => onOrganize("right"))}><Icon name="rotate" size={16} />Rotate right</button>
+      <button role="menuitem" disabled={!insertAllowed} onClick={run(() => onOrganize("insert"))}><Icon name="plus" size={16} />在所选内容后插入 PDF…</button>
+      <button role="menuitem" onClick={run(() => onOrganize("left"))}><Icon name="rotateLeft" size={16} />向左旋转</button>
+      <button role="menuitem" onClick={run(() => onOrganize("right"))}><Icon name="rotate" size={16} />向右旋转</button>
       <button role="menuitem" onClick={run(() => onOrganize("delete"))} disabled={all}
-        title={all ? "A PDF needs at least one page." : undefined}>
-        <Icon name="trash" size={16} />{count === 1 ? "Delete page" : `Delete ${count} pages`}
+        title={all ? "PDF 至少需要保留一页。" : undefined}>
+        <Icon name="trash" size={16} />{count === 1 ? "删除页面" : `删除 ${count} 个页面`}
       </button>
       <hr />
       <button role="menuitem" onClick={run(onExport)}>
-        <Icon name="download" size={16} />{count === 1 ? "Export this page…" : `Export ${count} selected pages…`}
+        <Icon name="download" size={16} />{count === 1 ? "导出此页…" : `导出所选的 ${count} 页…`}
       </button>
     </div>, document.body);
 }
@@ -667,7 +667,7 @@ function Thumbnails({ pdf, page, rotation, onSelect, rows, activeKey, picks, onM
       onDragEnd={() => setDropTarget(null)}>
       {count === 0 && <div className="empty-outline" role="status">
         <Icon name="bookmark" size={22} />
-        <p>No bookmarked pages yet.</p>
+        <p>暂无已书签页面。</p>
       </div>}
       <div aria-hidden="true" style={{ height: layout.tops[Math.min(range.start, count)], flexShrink: 0 }} />
       {Array.from({ length: Math.max(0, end - range.start) }, (_, i) => {
@@ -754,12 +754,12 @@ const Thumb = memo(function Thumb({
         className={`thumb ${(showSelection ? selected : active) ? "on" : ""} ${dropTarget ? "drop-target" : ""}`}
         onClick={e => onSelect(rowKey, e)} aria-current={active ? "page" : undefined} aria-pressed={selected}
         aria-haspopup={selected !== undefined && !position ? "menu" : undefined}
-        aria-label={position ? `Page ${n}${sourceName ? " from " + sourceName : ""}, position ${position}` : `Page ${n}`}>
+        aria-label={position ? `第 ${n} 页${sourceName ? "，来自 " + sourceName : ""}，位置 ${position}` : `第 ${n} 页`}>
         <span className="thumb-frame" style={{ width: size.width, height: size.height, flexShrink: 0 }}>
           <canvas ref={canvasRef} style={{ opacity: ready ? 1 : 0 }} />
           {showSelection && selected && <span className="thumb-check"><Icon name="check" size={13} /></span>}
         </span>
-        {position && <span className="thumb-num">{position} · Page {n}{sourceName && ` · ${sourceName}`}</span>}
+        {position && <span className="thumb-num">{position} · 第 {n} 页{sourceName && ` · ${sourceName}`}</span>}
       </button>
       {onToggleBookmark && <div className="thumb-caption">
         <label className="thumb-num" htmlFor={id} onClick={e => {
@@ -768,8 +768,8 @@ const Thumb = memo(function Thumb({
           }
         }}>{n}</label>
         <button type="button" className="thumb-bookmark" disabled={bookmarked === undefined}
-          aria-label={`Bookmark page ${n}`} aria-pressed={bookmarked ?? false}
-          title={bookmarked ? `Remove bookmark from page ${n}` : `Bookmark page ${n}`} onClick={() => onToggleBookmark(n)}>
+          aria-label={`第 ${n} 页书签`} aria-pressed={bookmarked ?? false}
+          title={bookmarked ? `移除第 ${n} 页的书签` : `为第 ${n} 页添加书签`} onClick={() => onToggleBookmark(n)}>
           <Icon name="bookmark" size={15} />
         </button>
       </div>}

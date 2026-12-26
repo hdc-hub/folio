@@ -15,7 +15,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button className="pill-btn" onClick={onClose} aria-label="Close">
+          <button className="pill-btn" onClick={onClose} aria-label="关闭">
             <Icon name="close" size={16} />
           </button>
         </div>
@@ -32,10 +32,10 @@ export function formatBytes(n: number) {
 }
 
 const EDITIONS: Record<string, string> = {
-  installed: "Installed",
-  portable: "Portable - update manually",
+  installed: "已安装",
+  portable: "便携版 - 手动更新",
   appimage: "AppImage",
-  package: "Linux package (updates via apt)",
+  package: "Linux 软件包（通过 apt 更新）",
 };
 
 export function AboutDialog({ onClose }: { onClose: () => void }) {
@@ -45,24 +45,24 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     let cancelled = false;
     desktop?.getAppInfo().then(info => { if (!cancelled) setInfo(info); }).catch(() => {
-      if (!cancelled) setError("Couldn't read application details.");
+      if (!cancelled) setError("无法读取应用详情。");
     });
     return () => { cancelled = true; };
   }, [desktop]);
-  return <Modal title="About Folio" onClose={onClose}>
+  return <Modal title="关于 Folio" onClose={onClose}>
     <dl className="info-list">
-      <div><dt>Version</dt><dd>{info?.version ?? (desktop ? "Loading..." : "Browser edition")}</dd></div>
-      <div><dt>Edition</dt><dd>{EDITIONS[info?.mode ?? ""] ?? (desktop ? "Development" : "Web")}</dd></div>
-      {info && <div><dt>Location</dt><dd className="installation-path">{info.location}</dd></div>}
+      <div><dt>版本</dt><dd>{info?.version ?? (desktop ? "加载中..." : "浏览器版本")}</dd></div>
+      <div><dt>版本类型</dt><dd>{EDITIONS[info?.mode ?? ""] ?? (desktop ? "开发版" : "网页版")}</dd></div>
+      {info && <div><dt>位置</dt><dd className="installation-path">{info.location}</dd></div>}
     </dl>
     <div className="about-update">
-      {!desktop && <p>Documents and reading preferences stay on this device.</p>}
-      {info?.mode === "portable" && <p className="search-hint">Use the Setup installer for automatic updates and a single installed copy.</p>}
-      {info?.mode === "package" && <p className="search-hint">New versions arrive with your system's software updates (apt).</p>}
+      {!desktop && <p>文档和阅读偏好保存在此设备上。</p>}
+      {info?.mode === "portable" && <p className="search-hint">使用安装程序以启用自动更新，并只保留一份已安装副本。</p>}
+      {info?.mode === "package" && <p className="search-hint">新版本会随系统的软件更新（apt）一同提供。</p>}
       <div className="form-actions">
         {desktop && <button className="btn ghost" onClick={() => {
-          void desktop.openInstallation().then(message => setError(message || null)).catch(() => setError("Couldn't open the installation folder."));
-        }}>Open installation folder</button>}
+          void desktop.openInstallation().then(message => setError(message || null)).catch(() => setError("无法打开安装文件夹。"));
+        }}>打开安装文件夹</button>}
       </div>
       {error && <p className="form-error">{error}</p>}
     </div>
@@ -87,25 +87,25 @@ export function InfoDialog({ pdf, name, size, onClose }: { pdf: PDFDocumentProxy
       const inches = (pt: number) => (pt / 72).toFixed(2);
       setRows(
         [
-          ["File", name],
-          ["Title", info.Title],
-          ["Author", info.Author],
-          ["Subject", info.Subject],
-          ["Pages", String(pdf.numPages)],
-          ["Page size", `${inches(w)} × ${inches(h)} in`],
-          ["File size", formatBytes(size)],
-          ["Created", parsePdfDate(info.CreationDate)],
-          ["Modified", parsePdfDate(info.ModDate)],
-          ["Application", info.Creator],
-          ["Producer", info.Producer],
-          ["PDF version", info.PDFFormatVersion],
+          ["文件", name],
+          ["标题", info.Title],
+          ["作者", info.Author],
+          ["主题", info.Subject],
+          ["页数", String(pdf.numPages)],
+          ["页面大小", `${inches(w)} × ${inches(h)} 英寸`],
+          ["文件大小", formatBytes(size)],
+          ["创建时间", parsePdfDate(info.CreationDate)],
+          ["修改时间", parsePdfDate(info.ModDate)],
+          ["应用程序", info.Creator],
+          ["制作方", info.Producer],
+          ["PDF 版本", info.PDFFormatVersion],
         ].filter((r): r is [string, string] => !!r[1]),
       );
     })();
   }, [pdf, name, size]);
 
   return (
-    <Modal title="Document info" onClose={onClose}>
+    <Modal title="文档信息" onClose={onClose}>
       <dl className="info-list">
         {rows.map(([k, v]) => (
           <div key={k}>
@@ -119,38 +119,38 @@ export function InfoDialog({ pdf, name, size, onClose }: { pdf: PDFDocumentProxy
 }
 
 const SHORTCUTS: [string, string][] = [
-  ["Open file", "Ctrl O"],
-  ["New tab", "Ctrl T"],
-  ["Close tab", "Ctrl W"],
-  ["Next tab", "Control Tab"],
-  ["Previous tab", "Control Shift Tab"],
-  ["Open from URL", "Ctrl Shift O"],
-  ["Back / forward through links", "Alt ← / Alt →"],
-  ["Highlight selection or enter Highlight mode", "H"],
-  ["Write a note on the selection", "N"],
-  ["Remove a clicked highlight", "Delete"],
-  ["Find", "Ctrl F"],
-  ["Save / download", "Ctrl S"],
-  ["Print", "Ctrl P"],
-  ["Zoom in / out", "Ctrl + / −"],
-  ["Reset zoom", "Ctrl 0"],
-  ["Toggle sidebar", "Ctrl \\"],
-  ["Select tool", "V"],
-  ["Draw", "D"],
-  ["Add text", "T"],
-  ["Rotate pages", "R"],
-  ["In Organize pages: delete the selected pages", "Delete / Backspace"],
-  ["In Organize pages: undo / redo", "Ctrl Z / Ctrl Shift Z"],
-  ["Two-page view", "2"],
-  ["Focus mode", "F"],
-  ["First / last page", "Home / End"],
-  ["Settings", "Ctrl ,"],
-  ["Shortcuts", "?"],
+  ["打开文件", "Ctrl O"],
+  ["新建标签页", "Ctrl T"],
+  ["关闭标签页", "Ctrl W"],
+  ["下一个标签页", "Control Tab"],
+  ["上一个标签页", "Control Shift Tab"],
+  ["从网址打开", "Ctrl Shift O"],
+  ["在链接间后退 / 前进", "Alt ← / Alt →"],
+  ["高亮选区或进入高亮模式", "H"],
+  ["为选区添加备注", "N"],
+  ["移除点击的高亮", "Delete"],
+  ["查找", "Ctrl F"],
+  ["保存 / 下载", "Ctrl S"],
+  ["打印", "Ctrl P"],
+  ["放大 / 缩小", "Ctrl + / −"],
+  ["重置缩放", "Ctrl 0"],
+  ["切换侧边栏", "Ctrl \\"],
+  ["选择工具", "V"],
+  ["绘制", "D"],
+  ["添加文本", "T"],
+  ["旋转页面", "R"],
+  ["在“整理页面”中：删除所选页面", "Delete / Backspace"],
+  ["在“整理页面”中：撤销 / 重做", "Ctrl Z / Ctrl Shift Z"],
+  ["双页视图", "2"],
+  ["专注模式", "F"],
+  ["第一页 / 最后一页", "Home / End"],
+  ["设置", "Ctrl ,"],
+  ["快捷键", "?"],
 ];
 
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   return (
-    <Modal title="Keyboard shortcuts" onClose={onClose}>
+    <Modal title="键盘快捷键" onClose={onClose}>
       <dl className="info-list shortcuts">
         {SHORTCUTS.map(([k, v]) => (
           <div key={k}>
@@ -183,7 +183,7 @@ export function OpenUrlDialog({ initial = "", onSubmit, onClose }: { initial?: s
   const [value, setValue] = useState(initial);
   const url = parseWebUrl(value);
   return (
-    <Modal title="Open from URL" onClose={onClose}>
+    <Modal title="从网址打开" onClose={onClose}>
       <form
         className="password-form"
         onSubmit={(e) => {
@@ -191,15 +191,15 @@ export function OpenUrlDialog({ initial = "", onSubmit, onClose }: { initial?: s
           if (url) onSubmit(url);
         }}
       >
-        <p>Paste a link to a PDF or a webpage. Webpages become a PDF you can highlight and mark up. You can also drop or paste a link anywhere in Folio.</p>
-        <input type="url" autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder="https://example.com/article" aria-label="PDF URL" />
-        {value.trim() && !url && <p className="form-error">Enter an http:// or https:// address.</p>}
+        <p>粘贴 PDF 或网页的链接。网页会转换为 PDF，可进行高亮和标注。您也可以将链接拖放或粘贴到 Folio 的任意位置。</p>
+        <input type="url" autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder="https://example.com/article" aria-label="PDF 网址" />
+        {value.trim() && !url && <p className="form-error">请输入 http:// 或 https:// 地址。</p>}
         <div className="form-actions">
           <button type="button" className="btn ghost" onClick={onClose}>
-            Cancel
+            取消
           </button>
           <button type="submit" className="btn primary" disabled={!url}>
-            Open
+            打开
           </button>
         </div>
       </form>
@@ -220,7 +220,7 @@ export function PasswordDialog({
 }) {
   const [pw, setPw] = useState("");
   return (
-    <Modal title="Password required" onClose={onCancel}>
+    <Modal title="需要密码" onClose={onCancel}>
       <form
         className="password-form"
         onSubmit={(e) => {
@@ -229,16 +229,16 @@ export function PasswordDialog({
         }}
       >
         <p>
-          “{name}” is protected. Enter its password to open it.
+          “{name}” 受保护。请输入密码以打开。
         </p>
-        <input type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Password" />
+        <input type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} placeholder="密码" />
         {error && <p className="form-error">{error}</p>}
         <div className="form-actions">
           <button type="button" className="btn ghost" onClick={onCancel}>
-            Cancel
+            取消
           </button>
           <button type="submit" className="btn primary" disabled={!pw}>
-            Open
+            打开
           </button>
         </div>
       </form>

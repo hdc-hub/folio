@@ -22,11 +22,11 @@ export async function installScanLanguage(code: ScanLanguage, signal: AbortSigna
       data = window.folioDesktop ? await window.folioDesktop.downloadOcrModel(code)
         : await downloadOcrModel(code, fetch, AbortSignal.any([signal, AbortSignal.timeout(90_000)]));
     } catch {
-      throw new Error(`Couldn't download and verify the ${name} pack. Check your connection and try again.`);
+      throw new Error(`无法下载并验证 ${name} 语言包。请检查网络连接后重试。`);
     }
     signal.throwIfAborted();
     try { await set(cacheKey(code), data); }
-    catch { throw new Error(`Couldn't save the ${name} pack. Check available storage and try again.`); }
+    catch { throw new Error(`无法保存 ${name} 语言包。请检查可用存储空间后重试。`); }
   };
   if (navigator.locks) await navigator.locks.request(cacheKey(code), { signal }, install);
   else await install();

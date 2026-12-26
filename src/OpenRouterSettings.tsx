@@ -29,7 +29,7 @@ export function ModelPicker({ storageKey, load, validId, idExample }: PickerProp
       if (!current) return;
       setModels(result.models ?? []);
       setError(result.error ?? "");
-    }).catch(() => { if (current) setError("Couldn't load models. You can enter a model ID."); })
+    }).catch(() => { if (current) setError("无法加载模型。您可以输入模型 ID。"); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
   }, [load, editing]);
@@ -40,23 +40,23 @@ export function ModelPicker({ storageKey, load, validId, idExample }: PickerProp
   const typed = query.trim();
   const matches = models.filter(m => (m.name + " " + m.id).toLowerCase().includes(typed.toLowerCase()));
   const custom = validId(typed) && !models.some(m => m.id === typed);
-  if (!editing) return <div className="settings-row"><div className="settings-label"><span>Model</span><small>{model}</small></div>
-    <button className="btn ghost" onClick={() => setEditing(true)}>Change model</button></div>;
+  if (!editing) return <div className="settings-row"><div className="settings-label"><span>模型</span><small>{model}</small></div>
+    <button className="btn ghost" onClick={() => setEditing(true)}>更换模型</button></div>;
   return <div className="router-model-picker">
-    <label htmlFor="router-model">Model</label>
-    <input id="router-model" type="search" placeholder="Search models or enter an ID" maxLength={256} value={query}
+    <label htmlFor="router-model">模型</label>
+    <input id="router-model" type="search" placeholder="搜索模型或输入 ID" maxLength={256} value={query}
       onChange={event => setQuery(event.target.value)} />
-    <div className="router-models" aria-label="Available models">
+    <div className="router-models" aria-label="可用模型">
       {matches.map(m => <button key={m.id} onClick={() => select(m.id)}>
         <span>{m.name}<small>{m.id}</small></span>
-        {m.contextLength && <small title="Context window in tokens">{m.contextLength.toLocaleString()} tokens</small>}
+        {m.contextLength && <small title="上下文窗口（token）">{m.contextLength.toLocaleString()} token</small>}
       </button>)}
-      {custom && <button onClick={() => select(typed)}>Use {typed}</button>}
+      {custom && <button onClick={() => select(typed)}>使用 {typed}</button>}
     </div>
-    {loading && <small role="status">Loading models…</small>}
-    {!loading && !error && !matches.length && !custom && <small>No matching models. You can enter an ID such as {idExample}.</small>}
+    {loading && <small role="status">正在加载模型…</small>}
+    {!loading && !error && !matches.length && !custom && <small>暂无匹配的模型。您可以输入 ID，例如 {idExample}。</small>}
     {error && <small role="status">{error}</small>}
-    {model && <button className="link small" onClick={() => { setEditing(false); setQuery(""); }}>Cancel</button>}
+    {model && <button className="link small" onClick={() => { setEditing(false); setQuery(""); }}>取消</button>}
   </div>;
 }
 
@@ -72,28 +72,28 @@ export function OpenRouterSettings({ ai, configured, onConfigured }: { ai: Folio
     setNotice(""); setError(""); setBusy(true);
     try {
       const result = await ai.openRouterKey(action, value);
-      if (!result.ok) { setError(result.error || "Couldn't update the OpenRouter key."); return; }
+      if (!result.ok) { setError(result.error || "无法更新 OpenRouter 密钥。"); return; }
       onConfigured(!!result.configured);
       setEditing(false);
-      setNotice(action === "check" ? "Connection verified." : "");
+      setNotice(action === "check" ? "连接已验证。" : "");
       if (action !== "check") saveAiPreference("folio:ai-key-revision", crypto.randomUUID());
-    } catch { setError("Couldn't update the OpenRouter key. Try again."); }
+    } catch { setError("无法更新 OpenRouter 密钥。请重试。"); }
     finally { setBusy(false); }
   };
   return <div className="router-settings">
-    <p className="settings-hint">OpenRouter bills your account. When you ask, OpenRouter and the provider serving your model receive the text you ask about and the conversation.</p>
+    <p className="settings-hint">OpenRouter 会向您的账户收费。您提问时，OpenRouter 及为您提供模型的服务商会接收您所问的文本及对话内容。</p>
     {configured && !editing ? <div className="settings-row">
-      <div className="settings-label"><span>API key</span><small>Stored securely on this device.</small></div>
-      <button className="link small" disabled={busy} onClick={() => { setEditing(true); setNotice(""); setError(""); }}>Manage key</button>
-      <button className="btn ghost" disabled={busy} onClick={() => void act("check")}>{busy ? "Checking…" : "Check connection"}</button>
+      <div className="settings-label"><span>API 密钥</span><small>安全地存储在此设备上。</small></div>
+      <button className="link small" disabled={busy} onClick={() => { setEditing(true); setNotice(""); setError(""); }}>管理密钥</button>
+      <button className="btn ghost" disabled={busy} onClick={() => void act("check")}>{busy ? "正在检查…" : "检查连接"}</button>
     </div> : <form className="router-key" onSubmit={event => { event.preventDefault(); void act("save"); }}>
-      <label htmlFor="router-key">{configured ? "Replacement API key" : "API key"}</label>
+      <label htmlFor="router-key">{configured ? "替换的 API 密钥" : "API 密钥"}</label>
       <div><input ref={key} id="router-key" type="password" autoComplete="off" spellCheck={false} maxLength={512} required
-        placeholder="Paste your OpenRouter key" disabled={busy} />
-        <button className="btn primary" disabled={busy}>{busy ? "Checking…" : "Verify and save"}</button></div>
+        placeholder="粘贴您的 OpenRouter 密钥" disabled={busy} />
+        <button className="btn primary" disabled={busy}>{busy ? "正在检查…" : "验证并保存"}</button></div>
       {configured && <div className="router-key-actions">
-        <button type="button" className="link small" disabled={busy} onClick={() => { setEditing(false); setError(""); }}>Cancel</button>
-        <button type="button" className="link small" disabled={busy} onClick={() => void act("remove")}>Remove saved key</button>
+        <button type="button" className="link small" disabled={busy} onClick={() => { setEditing(false); setError(""); }}>取消</button>
+        <button type="button" className="link small" disabled={busy} onClick={() => void act("remove")}>移除已保存的密钥</button>
       </div>}
     </form>}
     {notice && <p role="status" className="settings-hint">{notice}</p>}

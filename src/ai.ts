@@ -1,7 +1,7 @@
 // Shared by the Ask AI panel and Settings: the providers' pages, and the ChatGPT sign-in flow.
 import { readSetting, writeSetting } from "./preferences";
 
-export const PROVIDERS = { chatgpt: "ChatGPT", claude: "Claude", gemini: "Gemini", openrouter: "OpenRouter", custom: "Custom endpoint" } as const;
+export const PROVIDERS = { chatgpt: "ChatGPT", claude: "Claude", gemini: "Gemini", openrouter: "OpenRouter", custom: "自定义端点" } as const;
 export type AiProvider = keyof typeof PROVIDERS;
 export type GeminiMode = "agy" | "api";
 
@@ -38,5 +38,5 @@ export const GEMINI_KEYS_URL = "https://aistudio.google.com/apikey";
 /** Runs the ChatGPT sign-in (it opens the browser); resolves once it's over with the refreshed status. */
 export async function signInChatGPT(ai: FolioAi): Promise<{ status: AiStatus; error: string | null }> {
   const result = await ai.signInChatGPT();
-  return { status: await ai.status(), error: result.ok ? null : result.error ?? "ChatGPT sign-in failed." };
+  return { status: await ai.status(), error: result.ok ? null : result.error ?? "ChatGPT 登录失败。" };
 }

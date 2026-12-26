@@ -48,7 +48,7 @@ export const AiMarkdown = memo(function AiMarkdown({ text, onPage }: { text: str
         a: ({ node, children }) => {
           const page = Number(node?.properties["data-folio-page"]);
           return Number.isSafeInteger(page) && page > 0
-            ? <button className="page-ref" onClick={() => onPage(page)} title={`Go to page ${page}`}>{children}</button>
+            ? <button className="page-ref" onClick={() => onPage(page)} title={`转到第 ${page} 页`}>{children}</button>
             : <>{children}</>;
         },
       }}

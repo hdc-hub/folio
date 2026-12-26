@@ -77,10 +77,10 @@ function Choice<T extends string>({ value, options, onChange, label }: { value: 
 }
 
 const storedCategories = {
-  notes: { label: "Saved annotations", action: "Clear annotations", question: "Clear all saved annotations?",
-    detail: "This permanently removes the highlights, drawings, text boxes, notes, and bookmarks Folio saved on this device. Your PDF files are kept." },
-  ai: { label: "Ask AI conversations", action: "Clear chats", question: "Clear all saved chats?",
-    detail: "This permanently removes the Ask AI conversations Folio saved on this device." },
+  notes: { label: "已保存的批注", action: "清除批注", question: "要清除所有已保存的批注吗？",
+    detail: "这将永久移除 Folio 在此设备上保存的高亮、绘图、文本框、备注和书签。您的 PDF 文件将保留。" },
+  ai: { label: "AI 问答对话", action: "清除聊天记录", question: "要清除所有已保存的聊天记录吗？",
+    detail: "这将永久移除 Folio 在此设备上保存的 AI 问答对话。" },
 } as const;
 
 function StoredData() {
@@ -100,7 +100,7 @@ function StoredData() {
         const next = await countStoredData();
         if (active) setCounts(next);
       } catch {
-        if (active) setError("Couldn't count stored documents. Close and reopen this section to try again.");
+        if (active) setError("无法统计已存储的文档。请关闭后重新打开此分区再试。");
       }
     };
     void refresh();
@@ -117,7 +117,7 @@ function StoredData() {
       setCounts(current => current && { ...current, [kind]: 0 });
       setConfirm(null);
       summary.current?.focus();
-    } catch { setError("Couldn't clear the saved data. Try again."); }
+    } catch { setError("无法清除已保存的数据。请重试。"); }
     finally { setBusy(false); }
   };
 
@@ -125,13 +125,13 @@ function StoredData() {
     setOpen(event.currentTarget.open);
     if (!event.currentTarget.open) { setConfirm(null); setError(""); setCounts(null); }
   }}>
-    <summary ref={summary}><Icon name="chevronRight" size={15} />Stored data</summary>
+    <summary ref={summary}><Icon name="chevronRight" size={15} />已存储数据</summary>
     {open && <div className="stored-body">
-      <p className="stored-hint">Includes documents no longer in Recent.</p>
+      <p className="stored-hint">包括已不在“最近使用”中的文档。</p>
       {(["notes", "ai"] as const).map(kind => {
         const { label, action } = storedCategories[kind];
         const count = counts?.[kind];
-        return <Row key={kind} label={label} hint={count === undefined ? "…" : `${count} document${count === 1 ? "" : "s"}`}>
+        return <Row key={kind} label={label} hint={count === undefined ? "…" : `${count} 个文档`}>
           <button className="btn ghost" disabled={!count || busy} onClick={event => {
             trigger.current = event.currentTarget;
             setError("");
@@ -143,7 +143,7 @@ function StoredData() {
         onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); if (!busy) cancel(); } }}>
         <strong id="stored-question">{storedCategories[confirm].question}</strong>
         <p id="stored-detail">{storedCategories[confirm].detail}</p>
-        <button className="btn ghost" autoFocus disabled={busy} onClick={cancel}>Cancel</button>
+        <button className="btn ghost" autoFocus disabled={busy} onClick={cancel}>取消</button>
         <button className="btn primary" disabled={busy} onClick={() => void clear(confirm)}>{storedCategories[confirm].action}</button>
       </div>}
       {error && <p className="form-error" role="alert">{error}</p>}
@@ -185,35 +185,35 @@ export function SettingsDialog({ initialSection = "General", theme, onTheme, nig
     if (section !== "Ask AI") return;
     let current = true;
     void ai?.status().then(value => { if (current) setAiStatus(value); })
-      .catch(() => { if (current) setError("Couldn't check the provider connections."); });
+      .catch(() => { if (current) setError("无法检查服务商连接。"); });
     return () => { current = false; };
   }, [ai, section]);
 
   const [signatures, setSignatures] = useState(readSignatures);
 
   return (
-    <Modal title="Settings" onClose={onClose}>
+    <Modal title="设置" onClose={onClose}>
       <div className="settings">
-        <nav className="settings-nav" aria-label="Settings sections">
+        <nav className="settings-nav" aria-label="设置分区">
           {(["General", "Ask AI", "Storage"] as const).filter(name => name !== "Ask AI" || ai).map(name =>
             <button key={name} type="button" aria-current={section === name ? "page" : undefined}
-              onClick={() => { setSection(name); setError(null); }}>{name}</button>)}
+              onClick={() => { setSection(name); setError(null); }}>{ { General: "通用", "Ask AI": "AI 问答", Storage: "存储" }[name] }</button>)}
         </nav>
-        {section === "General" && <><Section title="Appearance">
-          <Row label="Theme">
-            <Choice label="Theme" value={theme === "dark" ? "dark" : "light"} onChange={onTheme}
-              options={[{ id: "light", name: "Light" }, { id: "dark", name: "Dark" }]} />
+        {section === "General" && <><Section title="外观">
+          <Row label="主题">
+            <Choice label="主题" value={theme === "dark" ? "dark" : "light"} onChange={onTheme}
+              options={[{ id: "light", name: "浅色" }, { id: "dark", name: "深色" }]} />
           </Row>
-          <Row label="PDF dark mode" hint="Dims bright pages for night reading. Images keep their colors.">
-            <Switch label="PDF dark mode" checked={night} onChange={onNight} />
+          <Row label="PDF 深色模式" hint="夜间阅读时调暗明亮页面，图片颜色保持不变。">
+            <Switch label="PDF 深色模式" checked={night} onChange={onNight} />
           </Row>
         </Section>
 
-        <Section title="Reading">
-          <Row label="Scroll one page at a time" hint="Turn a page with each mouse wheel click or trackpad swipe.">
-            <Switch label="Scroll one page at a time" checked={wheelPaging} onChange={onWheelPaging} />
+        <Section title="阅读">
+          <Row label="每次滚动一页" hint="每滚一次滚轮或轻触板滑动就翻一页。">
+            <Switch label="每次滚动一页" checked={wheelPaging} onChange={onWheelPaging} />
           </Row>
-          <Row label="Scan languages" hint="Download languages once to recognize scans offline.">
+          <Row label="扫描语言" hint="下载一次语言包，即可离线识别扫描文档。">
             <ScanLanguagePicker value={scanLanguages} onChange={onScanLanguages} />
           </Row>
         </Section>
@@ -222,20 +222,20 @@ export function SettingsDialog({ initialSection = "General", theme, onTheme, nig
 
         {ai && section === "Ask AI" && (
           <section className="settings-section">
-            <Row label="Provider">
-              <select aria-label="Ask AI provider" className="ai-provider" value={provider} onChange={event => {
+            <Row label="服务商">
+              <select aria-label="AI 问答服务商" className="ai-provider" value={provider} onChange={event => {
                 const next = event.target.value as AiProvider;
                 setProvider(next); setError(null); saveAiPreference("folio:ai-provider", next);
               }}>{Object.entries(PROVIDERS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
             </Row>
             {provider === "chatgpt" && <Row
               label="ChatGPT"
-              hint={!aiStatus ? "Checking…" : aiStatus.chatgpt.connected
-                ? <>Signed in{aiStatus.chatgpt.email ? ` as ${aiStatus.chatgpt.email}` : ""}. Uses your ChatGPT plan · <a href={USAGE_URL} target="_blank" rel="noreferrer">Manage usage</a></>
-                : "Use your ChatGPT plan (Go, Plus, or Pro). No API key needed."}
+              hint={!aiStatus ? "正在检查…" : aiStatus.chatgpt.connected
+                ? <>已登录{aiStatus.chatgpt.email ? `（${aiStatus.chatgpt.email}）` : ""}。使用您的 ChatGPT 套餐 · <a href={USAGE_URL} target="_blank" rel="noreferrer">管理用量</a></>
+                : "使用您的 ChatGPT 套餐（Go、Plus 或 Pro）。无需 API 密钥。"}
             >
               {aiStatus?.chatgpt.connected ? (
-                <button className="btn ghost" onClick={async () => setAiStatus({ ...aiStatus, chatgpt: await ai!.signOutChatGPT() })}>Sign out</button>
+                <button className="btn ghost" onClick={async () => setAiStatus({ ...aiStatus, chatgpt: await ai!.signOutChatGPT() })}>退出登录</button>
               ) : (
                 <button className="btn primary" disabled={!aiStatus} onClick={async () => {
                   setSigningIn(true);
@@ -244,94 +244,94 @@ export function SettingsDialog({ initialSection = "General", theme, onTheme, nig
                   setSigningIn(false);
                   setError(result.error);
                   setAiStatus(result.status);
-                }}>{signingIn ? "Open the sign-in page again" : "Continue with ChatGPT"}</button>
+                }}>{signingIn ? "再次打开登录页面" : "使用 ChatGPT 继续"}</button>
               )}
             </Row>}
             {provider === "claude" && <Row
               label="Claude"
-              hint={!aiStatus ? "Checking…" : !aiStatus.claude.installed
-                ? <>Uses your Claude subscription through <a href={CLAUDE_CODE_URL} target="_blank" rel="noreferrer">Claude Code</a>. Install it and sign in once.</>
+              hint={!aiStatus ? "正在检查…" : !aiStatus.claude.installed
+                ? <>通过 <a href={CLAUDE_CODE_URL} target="_blank" rel="noreferrer">Claude Code</a> 使用您的 Claude 订阅。安装后登录一次即可。</>
                 : aiStatus.claude.loggedIn
-                  ? `Claude Code ${aiStatus.claude.version ?? ""} is signed in${aiStatus.claude.subscription ? " with your Claude subscription" : ""}.`
-                  : "Claude Code is installed but not signed in. Run claude in a terminal and sign in."}
+                  ? `Claude Code ${aiStatus.claude.version ?? ""} 已登录${aiStatus.claude.subscription ? "，使用您的 Claude 订阅" : ""}。`
+                  : "Claude Code 已安装但尚未登录。请在终端运行 claude 并登录。"}
             >
-              <button className="btn ghost" disabled={!aiStatus} onClick={async () => setAiStatus({ ...aiStatus!, claude: await ai!.recheckClaude() })}>Check again</button>
+              <button className="btn ghost" disabled={!aiStatus} onClick={async () => setAiStatus({ ...aiStatus!, claude: await ai!.recheckClaude() })}>重新检查</button>
             </Row>}
             {provider === "gemini" && <>
-              <Row label="Connection">
-                <Choice label="Gemini connection" value={geminiMode} onChange={next => { setError(null); saveAiPreference("folio:ai-gemini-mode", next); }}
-                  options={[{ id: "agy", name: "Antigravity" }, { id: "api", name: "API key" }]} />
+              <Row label="连接">
+                <Choice label="Gemini 连接" value={geminiMode} onChange={next => { setError(null); saveAiPreference("folio:ai-gemini-mode", next); }}
+                  options={[{ id: "agy", name: "Antigravity" }, { id: "api", name: "API 密钥" }]} />
               </Row>
               {geminiMode === "agy" ? <Row
                 label="Antigravity"
-                hint={!aiStatus ? "Checking…" : !aiStatus.agy?.installed
-                  ? <>Uses your Google AI subscription through <a href={AGY_URL} target="_blank" rel="noreferrer">Antigravity CLI</a> (<code>agy</code>). Install it and sign in once.</>
+                hint={!aiStatus ? "正在检查…" : !aiStatus.agy?.installed
+                  ? <>通过 <a href={AGY_URL} target="_blank" rel="noreferrer">Antigravity CLI</a> (<code>agy</code>) 使用您的 Google AI 订阅。安装后登录一次即可。</>
                   : aiStatus.agy.loggedIn
-                    ? `${`Antigravity CLI ${aiStatus.agy.version ?? ""}`.trim()} is signed in.`
-                    : "Antigravity CLI is installed but not signed in. Run agy in a terminal and sign in."}
+                    ? `${`Antigravity CLI ${aiStatus.agy.version ?? ""}`.trim()} 已登录。`
+                    : "Antigravity CLI 已安装但尚未登录。请在终端运行 agy 并登录。"}
               >
-                <button className="btn ghost" disabled={!aiStatus} onClick={async () => setAiStatus({ ...aiStatus!, agy: await ai!.recheckAgy() })}>Check again</button>
+                <button className="btn ghost" disabled={!aiStatus} onClick={async () => setAiStatus({ ...aiStatus!, agy: await ai!.recheckAgy() })}>重新检查</button>
               </Row> : (aiStatus ? <GeminiSettings ai={ai} configured={!!aiStatus.gemini?.configured}
-                onConfigured={configured => setAiStatus({ ...aiStatus, gemini: { configured } })} /> : <p className="settings-hint">Checking connection…</p>)}
+                onConfigured={configured => setAiStatus({ ...aiStatus, gemini: { configured } })} /> : <p className="settings-hint">正在检查连接…</p>)}
             </>}
             {provider === "openrouter" && (aiStatus ? <OpenRouterSettings ai={ai} configured={!!aiStatus.openrouter?.configured}
-              onConfigured={configured => setAiStatus({ ...aiStatus, openrouter: { configured } })} /> : <p className="settings-hint">Checking connection…</p>)}
+              onConfigured={configured => setAiStatus({ ...aiStatus, openrouter: { configured } })} /> : <p className="settings-hint">正在检查连接…</p>)}
             {provider === "custom" && (aiStatus ? <CustomEndpointSettings ai={ai} status={aiStatus.custom}
-              onStatus={custom => setAiStatus({ ...aiStatus, custom })} /> : <p className="settings-hint">Checking connection…</p>)}
+              onStatus={custom => setAiStatus({ ...aiStatus, custom })} /> : <p className="settings-hint">正在检查连接…</p>)}
           </section>
         )}
 
-        {section === "Storage" && <><StoredData /><Section title="Recognized text">
-          <Row label="Saved recognized text" hint={ocrCleared ? "Saved recognized text has been removed." : "Recognized text is stored on this device so you can search it later."}>
+        {section === "Storage" && <><StoredData /><Section title="识别文本">
+          <Row label="已保存的识别文本" hint={ocrCleared ? "已保存的识别文本已移除。" : "识别文本存储在此设备上，以便之后搜索。"}>
             <button className="btn ghost" onClick={async () => {
               try { await clearRecognizedText(); setOcrCleared(true); setError(null); }
-              catch { setError("Couldn't clear saved recognized text. Please try again."); }
-            }}>Clear saved text</button>
+              catch { setError("无法清除已保存的识别文本。请重试。"); }
+            }}>清除已保存的文本</button>
           </Row>
         </Section>
 
-        <Section title="Signatures">
-          <p className="search-hint">{signatures.length ? "Saved on this device without encryption." : "No saved signatures. You can remember one when you sign a document."}</p>
+        <Section title="签名">
+          <p className="search-hint">{signatures.length ? "已保存在此设备上，未加密。" : "暂无已保存的签名。签署文档时可以记住一个签名。"}</p>
           {signatures.map(signature => <Row key={signature.key} label={signature.name}
             hint={<img className="settings-signature-preview" src={signature.url} alt="" />}>
-            <button className="btn ghost" aria-label={`Forget ${signature.name}`} onClick={() => {
+            <button className="btn ghost" aria-label={`忘记 ${signature.name}`} onClick={() => {
               try { localStorage.removeItem(signature.key); setSignatures(readSignatures()); setError(null); }
-              catch { setError("Couldn't forget the signature. Please try again."); }
-            }}>Forget</button>
+              catch { setError("无法忘记该签名。请重试。"); }
+            }}>忘记</button>
           </Row>)}
         </Section></>}
 
         {desktop && section === "General" && (
-          <Section title="Updates">
+          <Section title="更新">
             {updatable && (
-              <Row label="Automatic updates" hint={autoUpdate === false
-                ? "Off: no background checks or downloads. You can still check manually."
+              <Row label="自动更新" hint={autoUpdate === false
+                ? "已关闭：不会在后台检查或下载。您仍可手动检查。"
                 : notifyOnly
-                  ? "Folio checks for new versions and lets you know; download them from the releases page."
-                  : "Downloads updates in the background and installs them when Folio closes."}>
-                <Switch label="Automatic updates" checked={autoUpdate === true} disabled={autoUpdate === null || savingUpdate} onChange={async (on) => {
+                  ? "Folio 会检查新版本并通知您；可从发布页面下载。"
+                  : "在后台下载更新，并在 Folio 关闭时安装。"}>
+                <Switch label="自动更新" checked={autoUpdate === true} disabled={autoUpdate === null || savingUpdate} onChange={async (on) => {
                   setSavingUpdate(true);
                   setError(null);
                   try { setAutoUpdate(await desktop.setAutoUpdateEnabled(on)); }
-                  catch { setError("Couldn't save the update setting. Try again."); }
+                  catch { setError("无法保存更新设置。请重试。"); }
                   finally { setSavingUpdate(false); }
                 }} />
               </Row>
             )}
-            <Row label={`Folio ${info?.version ?? ""}`.trim()} hint={updateSummary(status) || (status.checkedAt ? `Last checked ${new Date(status.checkedAt).toLocaleString()}` : undefined)}>
+            <Row label={`Folio ${info?.version ?? ""}`.trim()} hint={updateSummary(status) || (status.checkedAt ? `上次检查于 ${new Date(status.checkedAt).toLocaleString()}` : undefined)}>
               {updatable ? (
                 <button className="btn ghost" disabled={status.state === "checking" || status.state === "downloading"}
                   onClick={() => status.state === "ready" ? desktop.installUpdate() : status.state === "available" ? void desktop.openDownload() : desktop.checkForUpdates()}>
-                  {status.state === "ready" ? "Restart and update" : status.state === "available" ? `Download ${status.version}` : "Check for updates"}
+                  {status.state === "ready" ? "重启并更新" : status.state === "available" ? `下载 ${status.version}` : "检查更新"}
                 </button>
               ) : null}
             </Row>
           </Section>
         )}
 
-        {section === "General" && <Section title="About">
-          <Row label="What's new" hint="Changes in each version of Folio.">
-            <button className="btn ghost" onClick={onOpenChangelog}>View changelog</button>
+        {section === "General" && <Section title="关于">
+          <Row label="最新更新" hint="Folio 每个版本的变更。">
+            <button className="btn ghost" onClick={onOpenChangelog}>查看更新日志</button>
           </Row>
         </Section>}
 

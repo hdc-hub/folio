@@ -81,7 +81,7 @@ function FieldPicker({ pick, close, onSign, container }: {
     try { await onSign(image); close(); }
     catch (reason) { setError((reason as Error).message); setBusy(false); }
   }
-  return createPortal(<div ref={card} className="signature-field-picker" role="dialog" aria-label={"Sign " + pick.field.label}>
+  return createPortal(<div ref={card} className="signature-field-picker" role="dialog" aria-label={"签名 " + pick.field.label}>
     <strong>{pick.field.label}</strong>
     {pick.saved.map(image => <button key={image.key} disabled={busy} onClick={() => void choose(image)}>
       <img src={image.url} alt="" /><span>{image.name}</span>
@@ -123,7 +123,7 @@ function PageFields({ pdf, view, container, stampRects, placing, onSign, onCaptu
   return <>{createPortal(open.map(field => {
     const [left, bottom, right, top] = field.rect;
     const [x1, y1] = vp.convertToViewportPoint(left, bottom), [x2, y2] = vp.convertToViewportPoint(right, top);
-    return <button key={field.id} className="signature-hit" aria-label={"Sign " + field.label} title={field.label} disabled={placing}
+    return <button key={field.id} className="signature-hit" aria-label={"签名 " + field.label} title={field.label} disabled={placing}
       aria-haspopup="dialog" aria-expanded={pick?.field === field} style={{
         left: Math.min(x1, x2) / vp.width * 100 + "%", top: Math.min(y1, y2) / vp.height * 100 + "%",
         width: Math.abs(x2 - x1) / vp.width * 100 + "%", height: Math.abs(y2 - y1) / vp.height * 100 + "%",
@@ -132,7 +132,7 @@ function PageFields({ pdf, view, container, stampRects, placing, onSign, onCaptu
         const saved = readSignatures();
         if (!saved.length) { onCapture(view.id, field); return; }
         setPick({ field, button: event.currentTarget, saved });
-      }}><Icon name="signature" size={15} /><span>Sign</span></button>;
+      }}><Icon name="signature" size={15} /><span>签名</span></button>;
   }), host)}
     {pick && open.includes(pick.field) && <FieldPicker pick={pick} close={close} container={container}
       onSign={image => onSign(view.id, image, fitSignature(image, pick.field.rect))} />}

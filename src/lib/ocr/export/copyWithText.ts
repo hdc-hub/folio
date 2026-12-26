@@ -43,15 +43,15 @@ export async function copyWithText(session: OcrSession | null, bytes: Uint8Array
 }
 
 const REASONS: Record<TextProblem, string> = {
-  protected: "The recognized text can't be added to a protected file.",
-  signature: "The recognized text was left out because this file has a signature field, and rewriting it could break the signature.",
-  characters: "Pages with characters the export font can't write were saved without an OCR text layer.",
-  failed: "Couldn't add the recognized text.",
+  protected: "受保护的文件无法添加识别文本。",
+  signature: "该文件有签名域，重写可能破坏签名，故未加入识别文本。",
+  characters: "含有导出字体无法写入字符的页面已保存，但没有 OCR 文字层。",
+  failed: "无法添加识别文本。",
 };
 
 /** What to tell the reader once a copy is saved. */
 export function savedMessage({ markup, embedded, problem }: { markup: boolean } & Omit<SavedCopy, "bytes">): string {
-  const extras = [markup && "your highlights and notes", embedded && "the recognized text"].filter(Boolean);
-  const saved = extras.length ? `Saved a copy with ${extras.join(" and ")}` : "Download started";
-  return problem ? `${saved}. ${REASONS[problem]}` : saved;
+  const extras = [markup && "你的高亮和笔记", embedded && "识别文本"].filter(Boolean);
+  const saved = extras.length ? `已保存副本（含${extras.join("和")}）` : "已开始下载";
+  return problem ? `${saved}。${REASONS[problem]}` : saved;
 }

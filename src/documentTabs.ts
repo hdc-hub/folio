@@ -81,7 +81,7 @@ export class DocumentTabs {
       const frame: ReaderFrame = document.createElement("iframe");
       frame.readerContext = { tabs: this, key };
       frame.className = "document-reader active";
-      frame.title = next.name || "Library";
+      frame.title = next.name || "资料库";
       frame.name = "folio-reader-" + key;
       frame.allowFullscreen = true;
       frame.src = new URL("index.html?reader", location.href).href;
@@ -151,18 +151,18 @@ export class DocumentTabs {
   }
   failed(key: number) {
     const tab = this.entry(key);
-    if (tab && !tab.contentId) { tab.name = ""; if (tab.frame) tab.frame.title = "Library"; this.changed(); }
+    if (tab && !tab.contentId) { tab.name = ""; if (tab.frame) tab.frame.title = "资料库"; this.changed(); }
   }
   async close(key: number) {
     const tab = this.entry(key);
-    if (!tab || tab.closing || (tab.dirty && !window.confirm(`Close “${tab.name}” and discard its unsaved changes?`))) return;
+    if (!tab || tab.closing || (tab.dirty && !window.confirm(`关闭“${tab.name}”并放弃其中未保存的更改？`))) return;
     tab.closing = true;
     try {
       await tab.reader?.flush();
     } catch {
       tab.closing = false;
       this.select(key);
-      tab.reader?.open({ kind: "error", name: tab.name, message: "Couldn't finish saving your notes. The tab is still open." });
+      tab.reader?.open({ kind: "error", name: tab.name, message: "无法完成笔记保存。该标签页仍保持打开。" });
       return;
     }
     const index = this.entries.indexOf(tab);

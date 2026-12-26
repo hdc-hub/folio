@@ -40,7 +40,7 @@ async function readWords(page: PDFPageProxy, worker: OcrWorker, signal: AbortSig
     // Encode here so we can check ownership before Tesseract posts its recognition job.
     const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => {
       if (blob) resolve(blob);
-      else reject(new Error("Couldn't prepare the scan image."));
+      else reject(new Error("无法准备扫描图像。"));
     }));
     signal.throwIfAborted();
     const bytes = new Uint8Array(await png.arrayBuffer());
@@ -104,13 +104,13 @@ export function recognizeScannedPages(bus: EventBus, viewer: PDFViewer, language
     const n = viewer.currentPageNumber;
     const view: PDFPageView = viewer.getPageView(n - 1);
     const layer = view.textLayer?.div;
-    if (notices.get(n) === "ocrError") onStatus(missingPackMessage ?? `Text unavailable on page ${n}.`);
+    if (notices.get(n) === "ocrError") onStatus(missingPackMessage ?? `文字不可用（第 ${n} 页）。`);
     else if (layer?.isConnected && !layer.hidden && layer.textContent.trim()) onStatus(null);
-    else if (notices.get(n) === "noWords") onStatus(`No readable text found on page ${n}.`);
-    else if (notices.has(n)) onStatus(missingPackMessage ?? `Text unavailable on page ${n}.`);
-    else if (active === n && recognizing) onStatus(`Recognizing text on page ${n}…`);
+    else if (notices.get(n) === "noWords") onStatus(`第 ${n} 页未找到可读文字。`);
+    else if (notices.has(n)) onStatus(missingPackMessage ?? `文字不可用（第 ${n} 页）。`);
+    else if (active === n && recognizing) onStatus(`正在识别第 ${n} 页的文字…`);
     else if (pending.has(n) || active === n || !layer?.isConnected || layer.hidden || !layer.querySelector(".endOfContent")) {
-      onStatus(`Preparing text on page ${n}…`);
+      onStatus(`正在准备第 ${n} 页的文字…`);
     } else onStatus(null);
   }
 

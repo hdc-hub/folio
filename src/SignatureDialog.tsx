@@ -58,14 +58,14 @@ export function SignatureDialog({ pdf, pageNumber, targets, onApprove, onClose }
       const task = page.render({ canvas, viewport, annotationMode: AnnotationMode.ENABLE_STORAGE }); render = task;
       await task.promise;
       if (!cancelled) setPreview({ url: canvas.toDataURL(), width: viewport.width, height: viewport.height, viewport });
-    })().catch(reason => { if (!cancelled) setError("Couldn't preview this page: " + String(reason)); });
+    })().catch(reason => { if (!cancelled) setError("无法预览此页面：" + String(reason)); });
     return () => { cancelled = true; render?.cancel(); };
   }, [pdf, pageNumber]);
 
   useEffect(() => {
     if (camera && videoRef.current && streamRef.current) {
       videoRef.current.srcObject = streamRef.current;
-      void videoRef.current.play().catch(() => setError("Camera preview couldn't start. Try uploading a photo instead."));
+      void videoRef.current.play().catch(() => setError("相机预览无法启动。请改为上传照片。"));
     }
   }, [camera]);
 
@@ -104,11 +104,11 @@ export function SignatureDialog({ pdf, pageNumber, targets, onApprove, onClose }
     try {
       // Desktop camera permission belongs to the Folio window that asks for consent.
       const devices = window.folioDesktop ? window.parent.navigator.mediaDevices : navigator.mediaDevices;
-      if (!devices?.getUserMedia) throw new Error("Camera isn't available. Upload a photo instead.");
+      if (!devices?.getUserMedia) throw new Error("相机不可用。请改为上传照片。");
       const stream = await devices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 } }, audio: false });
       if (!mounted.current || generation !== captureGeneration.current) { stream.getTracks().forEach(track => track.stop()); return; }
       streamRef.current?.getTracks().forEach(track => track.stop()); streamRef.current = stream; setCamera(true);
-    } catch (reason) { if (mounted.current && generation === captureGeneration.current) setError("Couldn't access the camera. Check your camera permissions or upload a photo. " + (reason as Error).message); }
+    } catch (reason) { if (mounted.current && generation === captureGeneration.current) setError("无法访问相机。请检查相机权限或上传照片。" + (reason as Error).message); }
     finally { if (mounted.current && generation === captureGeneration.current) setCameraStarting(false); }
   };
   const acceptSource = (image: CanvasImageSource, width: number, height: number) => {
@@ -134,8 +134,8 @@ export function SignatureDialog({ pdf, pageNumber, targets, onApprove, onClose }
     stopCamera();
     const generation = ++captureGeneration.current;
     try {
-      if (file.size > 20 * 1024 * 1024) throw new Error("Please use a photo smaller than 20 MB.");
-      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) throw new Error("Choose a PNG, JPEG, or WebP image.");
+      if (file.size > 20 * 1024 * 1024) throw new Error("请使用小于 20 MB 的照片。");
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) throw new Error("请选择 PNG、JPEG 或 WebP 图片。");
       const bitmap = await createImageBitmap(file);
       try { if (mounted.current && generation === captureGeneration.current) acceptSource(bitmap, bitmap.width, bitmap.height); }
       finally { bitmap.close(); }
@@ -158,73 +158,73 @@ export function SignatureDialog({ pdf, pageNumber, targets, onApprove, onClose }
 
   const ready = !!signature && !source && !camera && !cameraStarting;
 
-  return <Modal title={"Sign page " + pageNumber} onClose={() => { if (!busy) onClose(); }}>
+  return <Modal title={"第 " + pageNumber + " 页签名"} onClose={() => { if (!busy) onClose(); }}>
     <div className="signature-dialog">
       <div className="signature-intro">
-        <p>Add your handwritten signature. Review the placement before adding it.</p>
-        <ol className="signature-steps" aria-label="Signing progress">
-          <li aria-current={!ready ? "step" : undefined} data-complete={ready || undefined}><span>{ready ? <Icon name="check" size={12} /> : "1"}</span> Add signature</li>
-          <li aria-current={ready ? "step" : undefined}><span>2</span> Place on page</li>
+        <p>添加您的手写签名。添加前请检查位置。</p>
+        <ol className="signature-steps" aria-label="签名进度">
+          <li aria-current={!ready ? "step" : undefined} data-complete={ready || undefined}><span>{ready ? <Icon name="check" size={12} /> : "1"}</span> 添加签名</li>
+          <li aria-current={ready ? "step" : undefined}><span>2</span> 放到页面上</li>
         </ol>
       </div>
       <div className="signature-workspace-scroll"><fieldset disabled={busy} className="signature-workspace">
-        <section className="signature-editor" aria-label="Signature capture">
-          <div className="signature-section-head"><h3>Your signature</h3>{saved && ready && <span className="signature-badge">Saved on this device</span>}</div>
-          {signatures.length > 0 && !source && !camera && <label className="signature-field">Saved signature
+        <section className="signature-editor" aria-label="签名拍摄/上传">
+          <div className="signature-section-head"><h3>您的签名</h3>{saved && ready && <span className="signature-badge">已保存在此设备上</span>}</div>
+          {signatures.length > 0 && !source && !camera && <label className="signature-field">已保存的签名
             <select value={saved?.key ?? ""} disabled={cameraStarting} onChange={event => {
               captureGeneration.current++;
               originalPhoto.current = null;
               setSignature(signatures.find(item => item.key === event.target.value) ?? null);
               setRemember(false); setName(""); setError("");
             }}>
-              {!saved && <option value="" disabled>{signature ? "New signature" : "Choose a signature"}</option>}
+              {!saved && <option value="" disabled>{signature ? "新签名" : "选择签名"}</option>}
               {signatures.map(item => <option key={item.key} value={item.key}>{item.name}</option>)}
             </select>
           </label>}
           {!signatures.length && !signature && !source && !camera && <div className="signature-empty">
             <div className="signature-paper"><Icon name="signature" size={76} /></div>
-            <h4>Start with pen and paper</h4><p>Sign white paper with dark ink, then capture or upload a photo.</p>
+            <h4>从纸笔开始</h4><p>用深色墨水在白纸上签名，然后拍摄或上传照片。</p>
           </div>}
           {!source && !camera && <div className="signature-source-actions" data-compact={ready || undefined}>
-            <button className="signature-source" disabled={cameraStarting} onClick={() => void startCamera()}><span className="signature-source-icon"><Icon name="camera" size={21} /></span><span><strong>{cameraStarting ? "Opening camera..." : "Use camera"}</strong><small>Capture from paper</small></span><Icon name="chevronRight" size={15} /></button>
-            <button className="signature-source" onClick={() => uploadRef.current?.click()}><span className="signature-source-icon"><Icon name="upload" size={21} /></span><span><strong>Upload photo</strong><small>PNG, JPG or WebP</small></span><Icon name="chevronRight" size={15} /></button>
+            <button className="signature-source" disabled={cameraStarting} onClick={() => void startCamera()}><span className="signature-source-icon"><Icon name="camera" size={21} /></span><span><strong>{cameraStarting ? "正在打开相机..." : "使用相机"}</strong><small>拍摄纸上的签名</small></span><Icon name="chevronRight" size={15} /></button>
+            <button className="signature-source" onClick={() => uploadRef.current?.click()}><span className="signature-source-icon"><Icon name="upload" size={21} /></span><span><strong>上传照片</strong><small>PNG、JPG 或 WebP</small></span><Icon name="chevronRight" size={15} /></button>
           </div>}
-          <input ref={uploadRef} className="signature-upload" aria-label="Upload signature photo" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => { void upload(event.target.files?.[0]); event.target.value = ""; }} />
+          <input ref={uploadRef} className="signature-upload" aria-label="上传签名照片" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => { void upload(event.target.files?.[0]); event.target.value = ""; }} />
           {camera && <div className="signature-camera">
             <div className="signature-camera-frame"><video ref={videoRef} muted playsInline onLoadedData={() => setCameraReady(true)} /><span className="signature-camera-guide" aria-hidden="true" /></div>
-            <p className="signature-hint">Keep the paper flat and your signature inside the frame.</p>
-            <div className="form-actions"><button className="btn ghost" onClick={stopCamera}>Stop camera</button><button className="btn primary" disabled={!cameraReady} onClick={capture}><Icon name="camera" size={15} /> Capture paper</button></div>
+            <p className="signature-hint">保持纸张平放，并让签名位于取景框内。</p>
+            <div className="form-actions"><button className="btn ghost" onClick={stopCamera}>停止相机</button><button className="btn primary" disabled={!cameraReady} onClick={capture}><Icon name="camera" size={15} /> 拍摄纸张</button></div>
           </div>}
           {source && <div className="signature-crop">
-            <p className="signature-hint">Drag a box around the signature to remove paper edges and shadows.</p>
-            <div className="signature-photo"><canvas ref={cropCanvas} aria-label="Crop signature photo" onPointerDown={event => { if (event.button !== 0) return; dragStart.current = cropPoint(event); event.currentTarget.setPointerCapture(event.pointerId); }}
+            <p className="signature-hint">拖动框选签名，以去除纸张边缘和阴影。</p>
+            <div className="signature-photo"><canvas ref={cropCanvas} aria-label="裁剪签名照片" onPointerDown={event => { if (event.button !== 0) return; dragStart.current = cropPoint(event); event.currentTarget.setPointerCapture(event.pointerId); }}
               onPointerMove={event => { if (!dragStart.current) return; const point = cropPoint(event); setCrop([Math.min(point[0], dragStart.current[0]), Math.min(point[1], dragStart.current[1]), Math.max(1, Math.abs(point[0] - dragStart.current[0])), Math.max(1, Math.abs(point[1] - dragStart.current[1]))]); }}
               onPointerUp={() => { dragStart.current = null; }} onPointerCancel={() => { dragStart.current = null; }} /></div>
-            <label className="signature-range">Ink sensitivity <input aria-label="Ink sensitivity" type="range" min="70" max="245" value={threshold} onChange={event => setThreshold(+event.target.value)} /></label>
+            <label className="signature-range">墨水敏感度 <input aria-label="墨水敏感度" type="range" min="70" max="245" value={threshold} onChange={event => setThreshold(+event.target.value)} /></label>
             <button className="btn primary signature-use" disabled={!signature} onClick={() => {
               try { setSignature(cleanSignature(source, crop!, threshold)); setSource(null); setError(""); }
               catch (reason) { setError((reason as Error).message); }
-            }}>Use this signature <Icon name="chevronRight" size={15} /></button>
-            <button className="btn ghost" onClick={() => { originalPhoto.current = null; setSource(null); setSignature(null); setError(""); }}>Choose another photo</button>
+            }}>使用此签名 <Icon name="chevronRight" size={15} /></button>
+            <button className="btn ghost" onClick={() => { originalPhoto.current = null; setSource(null); setSignature(null); setError(""); }}>选择其他照片</button>
           </div>}
-          {signature && !camera && <div className="signature-image"><img src={signature.url} alt="Your signature preview" /><span><Icon name="check" size={13} /> Background removed</span></div>}
-          {ready && originalPhoto.current && <button className="btn ghost" onClick={() => setSource(originalPhoto.current)}>Adjust crop and ink</button>}
-          {ready && !saved && <label className="signature-remember"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)} /><span>Remember this signature<small>Only on this device. Forget it in Settings.</small></span></label>}
-          {ready && !saved && remember && <label className="signature-field">Signature name
+          {signature && !camera && <div className="signature-image"><img src={signature.url} alt="您的签名预览" /><span><Icon name="check" size={13} /> 背景已去除</span></div>}
+          {ready && originalPhoto.current && <button className="btn ghost" onClick={() => setSource(originalPhoto.current)}>调整裁剪和墨水</button>}
+          {ready && !saved && <label className="signature-remember"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)} /><span>记住这枚签名<small>仅保存在此设备上。可在设置中删除。</small></span></label>}
+          {ready && !saved && remember && <label className="signature-field">签名名称
             <input value={name} maxLength={64} placeholder={nextSignatureName(signatures)} onChange={event => setName(event.target.value)} />
           </label>}
-          <div className="signature-privacy"><Icon name="lock" size={14} /><span>Processed on this device. Never uploaded.</span></div>
-          <details className="signature-details"><summary>About signatures and saved copies</summary><p>This adds a visual signature, not a digital certificate. Changes can affect existing digital signatures. Remembered signatures are stored unencrypted on this computer. Use {keys("Ctrl+Z")} to undo; Save copy exports the signed PDF.</p></details>
+          <div className="signature-privacy"><Icon name="lock" size={14} /><span>在此设备上处理。不会上传。</span></div>
+          <details className="signature-details"><summary>关于签名与保存副本</summary><p>这会添加可见签名，而不是数字证书。更改可能会影响现有的数字签名。记住的签名会以未加密形式存储在此电脑上。使用 {keys("Ctrl+Z")} 可撤销；保存副本会导出已签名的 PDF。</p></details>
         </section>
-        <section className="signature-document" aria-label="Signature placement preview">
-          <div className="signature-section-head"><h3>Page {pageNumber}</h3><span className="signature-badge">{selected ? "Suggested position" : "Page preview"}</span></div>
+        <section className="signature-document" aria-label="签名位置预览">
+          <div className="signature-section-head"><h3>第 {pageNumber} 页</h3><span className="signature-badge">{selected ? "建议位置" : "页面预览"}</span></div>
           {ready && <div className="signature-placement-controls">
-            <label className="signature-field">Placement<select aria-label="Signature placement" value={targetId} onChange={event => setTargetId(event.target.value)}>{targets.map(target => <option key={target.id} value={target.id}>{target.label}</option>)}<option value="manual">Choose a position on this page</option></select></label>
-            {targetId === "manual" && <label className="signature-range">Signature width <input aria-label="Signature width" type="range" min="40" max="300" value={size} onChange={event => setSize(+event.target.value)} /></label>}
+            <label className="signature-field">位置<select aria-label="签名位置" value={targetId} onChange={event => setTargetId(event.target.value)}>{targets.map(target => <option key={target.id} value={target.id}>{target.label}</option>)}<option value="manual">选择此页面上的位置</option></select></label>
+            {targetId === "manual" && <label className="signature-range">签名宽度 <input aria-label="签名宽度" type="range" min="40" max="300" value={size} onChange={event => setSize(+event.target.value)} /></label>}
           </div>}
           <div className="signature-page-stage">
             {preview ? <div className="signature-page" data-placeable={ready && targetId === "manual" || undefined} style={{ width: Math.min(280, preview.width), aspectRatio: preview.width / preview.height }}
-              role={ready && targetId === "manual" ? "button" : undefined} tabIndex={ready && targetId === "manual" ? 0 : undefined} aria-label={ready && targetId === "manual" ? "Place signature on page " + pageNumber : undefined} aria-describedby="signature-placement-hint"
+              role={ready && targetId === "manual" ? "button" : undefined} tabIndex={ready && targetId === "manual" ? 0 : undefined} aria-label={ready && targetId === "manual" ? "在第 " + pageNumber + " 页放置签名" : undefined} aria-describedby="signature-placement-hint"
               onClick={event => {
                 if (!ready || targetId !== "manual") return;
                 setTargetId("manual");
@@ -236,15 +236,15 @@ export function SignatureDialog({ pdf, pageNumber, targets, onApprove, onClose }
                 setTargetId("manual");
                 const area = rect || preview.viewport.viewBox;
                 setManualCenter([(area[0] + area[2]) / 2 + (event.key === "ArrowLeft" ? -5 : event.key === "ArrowRight" ? 5 : 0), (area[1] + area[3]) / 2 + (event.key === "ArrowDown" ? -5 : event.key === "ArrowUp" ? 5 : 0)]);
-              }}><img className="signature-page-background" src={preview.url} alt={"Page " + pageNumber + " placement preview"} />
-                {signature && screenRect && <img className="signature-placement" src={signature.url} alt="Proposed signature location" style={{ left: Math.min(screenRect[0], screenRect[2]) / preview.width * 100 + "%", top: Math.min(screenRect[1], screenRect[3]) / preview.height * 100 + "%", width: Math.abs(screenRect[2] - screenRect[0]) / preview.width * 100 + "%", height: Math.abs(screenRect[3] - screenRect[1]) / preview.height * 100 + "%" }} />}
-              </div> : <div className="signature-page-loading" role="status"><Icon name="file" size={30} /><span>Loading page preview...</span></div>}
+              }}><img className="signature-page-background" src={preview.url} alt={"第 " + pageNumber + " 页位置预览"} />
+                {signature && screenRect && <img className="signature-placement" src={signature.url} alt="建议的签名位置" style={{ left: Math.min(screenRect[0], screenRect[2]) / preview.width * 100 + "%", top: Math.min(screenRect[1], screenRect[3]) / preview.height * 100 + "%", width: Math.abs(screenRect[2] - screenRect[0]) / preview.width * 100 + "%", height: Math.abs(screenRect[3] - screenRect[1]) / preview.height * 100 + "%" }} />}
+              </div> : <div className="signature-page-loading" role="status"><Icon name="file" size={30} /><span>正在加载页面预览...</span></div>}
           </div>
-          <p className="signature-hint" id="signature-placement-hint" aria-live="polite">{!ready ? "Your signature will appear here for review." : selected ? "Signature field or line detected. Check the suggested position." : manualCenter ? "Click to reposition, or use the arrow keys to fine-tune." : "Click the page to place your signature, or focus it and press Enter."}</p>
+          <p className="signature-hint" id="signature-placement-hint" aria-live="polite">{!ready ? "您的签名将出现在此处供检查。" : selected ? "已检测到签名栏或签名线。请检查建议位置。" : manualCenter ? "点击可重新定位，或使用方向键微调。" : "点击页面放置签名，或聚焦后按 Enter 键。"}</p>
         </section>
       </fieldset></div>
       {error && <p className="form-error signature-error" role="alert">{error}</p>}
-      <div className="signature-footer"><span>Nothing is added until you approve.</span><div className="form-actions"><button className="btn ghost" disabled={busy} onClick={onClose}>Cancel</button><button className="btn primary" disabled={!ready || !rect || !preview || busy} onClick={() => void approve()}><Icon name="check" size={15} />{busy ? "Adding signature..." : "Approve and add signature"}</button></div></div>
+      <div className="signature-footer"><span>未经您确认，不会添加任何内容。</span><div className="form-actions"><button className="btn ghost" disabled={busy} onClick={onClose}>取消</button><button className="btn primary" disabled={!ready || !rect || !preview || busy} onClick={() => void approve()}><Icon name="check" size={15} />{busy ? "正在添加签名..." : "确认并添加签名"}</button></div></div>
     </div>
   </Modal>;
 }

@@ -253,7 +253,7 @@ async function withGeneration<T>(category: StoredCategory, mode: IDBTransactionM
     let result: IDBRequest<T> | void;
     read.onsuccess = () => { result = run(transaction.objectStore(category), read.result ?? 0, generations); };
     transaction.oncomplete = () => resolve({ value: result?.result, generation: read.result ?? 0 });
-    transaction.onabort = () => reject(transaction.error ?? new Error("Stored data is unavailable."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("存储数据不可用。"));
   });
 }
 

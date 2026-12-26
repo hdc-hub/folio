@@ -61,18 +61,18 @@ export function NotesPanel({ state, onExport, persisted, onReveal, onNote, onRem
   return (
     <div className="notes-panel">
       <div className="notes-head">
-        <span>{highlights.length ? `${highlights.length} highlight${highlights.length === 1 ? "" : "s"}` : "Notes"}</span>
-        <MoreMenu label="Export" items={[
-          { kind: "action", icon: "copy", label: "Copy Markdown", disabled: !state.marks.length && !docNote.value.trim() && !state.bookmarkedPages?.length,
+        <span>{highlights.length ? `${highlights.length} 个高亮` : "笔记"}</span>
+        <MoreMenu label="导出" items={[
+          { kind: "action", icon: "copy", label: "复制 Markdown", disabled: !state.marks.length && !docNote.value.trim() && !state.bookmarkedPages?.length,
             onSelect: () => onExport("markdown") },
-          { kind: "action", icon: "download", label: "Save JSON…", disabled: state.bookmarkedPages === null, onSelect: () => onExport("json") },
+          { kind: "action", icon: "download", label: "保存 JSON…", disabled: state.bookmarkedPages === null, onSelect: () => onExport("json") },
         ]} />
       </div>
 
       <GrowingTextarea
         className="doc-note"
-        placeholder="Notes about this document…"
-        aria-label="Notes about this document"
+        placeholder="关于此文档的笔记…"
+        aria-label="关于此文档的笔记"
         rows={3}
         {...docNote}
       />
@@ -80,7 +80,7 @@ export function NotesPanel({ state, onExport, persisted, onReveal, onNote, onRem
       {highlights.length === 0 ? (
         <div className="notes-empty">
           <Icon name="highlight" size={22} />
-          <p>Select text and click a color to highlight it. Highlights and their notes show up here.</p>
+          <p>选择文本并点击颜色进行高亮。高亮及其笔记将显示在这里。</p>
         </div>
       ) : (
         <ul className="mark-list">
@@ -89,10 +89,10 @@ export function NotesPanel({ state, onExport, persisted, onReveal, onNote, onRem
           ))}
         </ul>
       )}
-      {other > 0 && <p className="notes-foot">Plus {other} drawing{other === 1 ? "" : "s"} on the pages.</p>}
+      {other > 0 && <p className="notes-foot">页面上另有 {other} 处绘制。</p>}
       <p className="notes-foot">
-        {keys(persisted ? "Saved automatically on this computer. Ctrl+S saves a PDF copy that includes them."
-          : "Password-protected documents aren't saved in Folio. Use Ctrl+S to keep a copy with your highlights.")}
+        {keys(persisted ? "在本机自动保存。Ctrl+S 可保存包含这些内容的 PDF 副本。"
+          : "受密码保护的文档不会在 Folio 中保存。使用 Ctrl+S 保留一份带高亮的副本。")}
       </p>
     </div>
   );
@@ -108,20 +108,20 @@ function MarkCard({ mark, onReveal, onNote, onRemove, onAsk }: {
   const note = useDebouncedField(mark.note, (v) => onNote(mark.id, v.trim()));
   return (
     <li className="mark-card" style={{ "--mark": mark.color } as React.CSSProperties}>
-      <button className="mark-quote" onClick={() => onReveal(mark.id)} title="Show on page">
-        <span className="mark-page">p. {mark.page + 1}</span>
-        {mark.text || (mark.type === "freetext" ? "Text box" : "Highlight")}
+      <button className="mark-quote" onClick={() => onReveal(mark.id)} title="在页面上显示">
+        <span className="mark-page">第 {mark.page + 1} 页</span>
+        {mark.text || (mark.type === "freetext" ? "文本框" : "高亮")}
       </button>
       {mark.type === "highlight" && (
-        <GrowingTextarea className="mark-note" placeholder="Add a note…" aria-label="Note" rows={1} {...note} />
+        <GrowingTextarea className="mark-note" placeholder="添加笔记…" aria-label="笔记" rows={1} {...note} />
       )}
       <div className="mark-actions">
         {mark.type === "highlight" && (
-          <button className="pill-btn" onClick={() => onAsk(mark)} title="Ask AI about this highlight" aria-label="Ask AI about this highlight">
+          <button className="pill-btn" onClick={() => onAsk(mark)} title="向 AI 提问此高亮" aria-label="向 AI 提问此高亮">
             <Icon name="sparkle" size={14} />
           </button>
         )}
-        <button className="pill-btn" onClick={() => onRemove(mark.id)} title="Delete" aria-label="Delete highlight">
+        <button className="pill-btn" onClick={() => onRemove(mark.id)} title="删除" aria-label="删除高亮">
           <Icon name="trash" size={14} />
         </button>
       </div>

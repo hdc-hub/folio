@@ -24,7 +24,7 @@ describe("OCR worker startup", () => {
 
   it("explains a missing language pack without starting a worker", async () => {
     mocks.installed.mockResolvedValue(new Set(["eng"]));
-    await expect(startOcrWorker(new AbortController().signal, ["deu"])).rejects.toThrow("Download the German pack");
+    await expect(startOcrWorker(new AbortController().signal, ["deu"])).rejects.toThrow("语言包以识别此扫描件");
     expect(mocks.createWorker).not.toHaveBeenCalled();
   });
 

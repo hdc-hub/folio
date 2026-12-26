@@ -57,7 +57,7 @@ export async function copyPdfPages(pdf: PDFDocumentProxy, pages: DraftPage[], si
     if (!group) groups.set(source, group = []);
     group.push({ source: page.page - 1, destination });
   }
-  if (pages.some(page => page.source) && await isEncrypted(pdf)) throw new Error("Cannot insert pages into a protected PDF.");
+  if (pages.some(page => page.source) && await isEncrypted(pdf)) throw new Error("无法向受保护的 PDF 中插入页面。");
   const entries = [];
   for (const [source, group] of groups) {
     // pdf.js extracts each file in source order. Destination indices put interleaved pages back in draft order.
@@ -70,7 +70,7 @@ export async function copyPdfPages(pdf: PDFDocumentProxy, pages: DraftPage[], si
   const snapshot = pdf.annotationStorage.size ? await loadPdf(await pdf.saveDocument(), signal, password) : pdf;
   try {
     const bytes = await snapshot.extractPages(entries);
-    if (!bytes?.length) throw new Error("Couldn't copy the selected pages.");
+    if (!bytes?.length) throw new Error("无法复制所选页面。");
     checkPdfSize(bytes.byteLength);
     if (!pages.some(p => p.rotation)) return bytes;
     const worker = new Worker(new URL("./contentEditor.worker.ts", import.meta.url), { type: "module" });
@@ -82,7 +82,7 @@ export async function copyPdfPages(pdf: PDFDocumentProxy, pages: DraftPage[], si
         worker.onmessage = ({ data }: MessageEvent<EditorReply>) => {
           signal.removeEventListener("abort", abort);
           if ("bytes" in data) resolve(data.bytes);
-          else reject(new Error("error" in data ? data.error : "Couldn't rotate these pages."));
+          else reject(new Error("error" in data ? data.error : "无法旋转这些页面。"));
         };
         worker.onerror = event => {
           signal.removeEventListener("abort", abort);

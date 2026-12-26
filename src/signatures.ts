@@ -28,7 +28,7 @@ export async function detectSignatureTargets(pdf: PDFDocumentProxy, pageNumber: 
       const fields: SignatureTarget[] = annotations.filter(annotation => annotation.subtype === "Widget"
         && annotation.fieldType === "Sig" && !annotation.fieldValue && !(annotation.fieldFlags & 1)
         && !(annotation.annotationFlags & 35) && annotation.rect.length === 4 && annotation.rect.every(Number.isFinite))
-        .map((annotation): SignatureTarget => ({ id: annotation.id, label: annotation.alternativeText || annotation.fieldName || "Signature field",
+        .map((annotation): SignatureTarget => ({ id: annotation.id, label: annotation.alternativeText || annotation.fieldName || "签名字段",
           rect: [Math.max(page.view[0], annotation.rect[0]), Math.max(page.view[1], annotation.rect[1]),
             Math.min(page.view[2], annotation.rect[2]), Math.min(page.view[3], annotation.rect[3])], kind: "field" }))
         .filter(target => target.rect[2] - target.rect[0] > 4 && target.rect[3] - target.rect[1] > 4);
@@ -65,31 +65,31 @@ export function positionSignature(signature: SignatureImage, size: number, cente
 }
 
 export async function placeSignature(viewer: PDFViewer, pdf: PDFDocumentProxy, pageNumber: number, signature: SignatureImage, rect: number[], navigate = true) {
-  if (viewer.pdfDocument !== pdf) throw new Error("The document changed. Open Sign again.");
+  if (viewer.pdfDocument !== pdf) throw new Error("文档已变更。请重新打开“签名”。");
   if (navigate) viewer.currentPageNumber = pageNumber;
   viewer.annotationEditorMode = { mode: AnnotationEditorType.STAMP };
   try {
     let layer;
     for (let attempt = 0; attempt < 120; attempt++) {
-      if (viewer.pdfDocument !== pdf) throw new Error("The document changed.");
+      if (viewer.pdfDocument !== pdf) throw new Error("文档已变更。");
       layer = viewer.getPageView(pageNumber - 1)?.annotationEditorLayer?.annotationEditorLayer;
       if (layer) break;
       await new Promise(resolve => setTimeout(resolve, 25));
     }
-    if (!layer) throw new Error("The page isn't ready for signatures. Please try again.");
+    if (!layer) throw new Error("此页尚未准备好放置签名。请重试。");
     const { pageX, pageY } = layer.viewport.rawDims;
     const localRect = rect.map((coordinate, index) => coordinate - (index % 2 === 0 ? pageX : pageY));
     const editor = await layer.deserialize({ annotationType: AnnotationEditorType.STAMP, pageIndex: pageNumber - 1,
       rect: localRect, rotation: 0, bitmapUrl: signature.url, isSvg: false,
-      accessibilityData: { decorative: false, altText: "Handwritten signature" } });
-    if (!editor || viewer.pdfDocument !== pdf) throw new Error("Couldn't add the signature to this document.");
+      accessibilityData: { decorative: false, altText: "手写签名" } });
+    if (!editor || viewer.pdfDocument !== pdf) throw new Error("无法将签名添加到此文档。");
     layer.add(editor);
     for (let attempt = 0; attempt < 120; attempt++) {
       if (editor.div?.querySelector("canvas")) return;
       await new Promise(resolve => setTimeout(resolve, 25));
     }
     editor.remove();
-    throw new Error("Couldn't load the signature image. Please try again.");
+    throw new Error("无法加载签名图片。请重试。");
   } finally {
     if (viewer.pdfDocument === pdf) viewer.annotationEditorMode = { mode: AnnotationEditorType.NONE };
   }
@@ -128,8 +128,8 @@ export function enableSignatureEditing(
 
   const labelDeleteButtons = () => {
     for (const button of container.querySelectorAll<HTMLButtonElement>(".stampEditor .editToolbar .deleteButton")) {
-      if (!button.getAttribute("aria-label")) button.setAttribute("aria-label", "Remove signature");
-      if (!button.title) button.title = "Remove signature";
+      if (!button.getAttribute("aria-label")) button.setAttribute("aria-label", "移除签名");
+      if (!button.title) button.title = "移除签名";
     }
   };
   const toolbarObserver = new MutationObserver(labelDeleteButtons);
@@ -245,7 +245,7 @@ export function cleanSignature(source: HTMLCanvasElement, crop: number[], thresh
       left = Math.min(left, pixelX); right = Math.max(right, pixelX); top = Math.min(top, pixelY); bottom = Math.max(bottom, pixelY);
     }
   }
-  if (right - left < 8 || bottom - top < 3) throw new Error("No signature found. Crop closer or increase ink sensitivity.");
+  if (right - left < 8 || bottom - top < 3) throw new Error("未找到签名。请裁剪得更紧凑，或提高笔迹灵敏度。");
   context.putImageData(image, 0, 0);
   const trimmed = document.createElement("canvas");
   trimmed.width = right - left + 9; trimmed.height = bottom - top + 9;
@@ -258,7 +258,7 @@ const signatureKey = "folio:signature";
 function readSavedSignature(key: string): SavedSignature | null {
   try {
     const value = JSON.parse(localStorage.getItem(key) || "null");
-    const name = key === signatureKey ? "Signature 1" : value?.name;
+    const name = key === signatureKey ? "签名 1" : value?.name;
     return value && typeof value.url === "string" && value.url.startsWith("data:image/png;base64,")
       && value.url.length < 4000000 && Number.isFinite(value.width) && Number.isFinite(value.height)
       && value.width > 0 && value.height > 0 && typeof name === "string" && name.trim()
@@ -281,8 +281,8 @@ export function readSignatures(): SavedSignature[] {
 
 export function nextSignatureName(signatures: SavedSignature[]) {
   let number = 1;
-  while (signatures.some(signature => signature.name === "Signature " + number)) number++;
-  return "Signature " + number;
+  while (signatures.some(signature => signature.name === "签名 " + number)) number++;
+  return "签名 " + number;
 }
 
 export function rememberSignature(image: SignatureImage, name: string) {

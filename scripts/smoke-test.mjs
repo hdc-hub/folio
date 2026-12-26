@@ -1063,7 +1063,7 @@ try {
     assert.equal((await settled(5)).asked.length, 5);
     assert.ok(!served.includes("/rebound.pdf"));
     assert.equal(await fetchPdf(`http://folio-pinned.test:${port}/pinned.pdf`), "pinned.pdf");
-    assert.match(await fetchPdf(`http://folio-pinned.test:${port}/non-pdf-stream`), /isn't a PDF or a webpage/);
+    assert.match(await fetchPdf(`http://folio-pinned.test:${port}/non-pdf-stream`), /不是 PDF 也不是网页/);
     assert.match(await fetchPdf(`http://folio-pinned.test:${port}/redirect`), /local network address/);
     assert.equal(await fetchPdf(`http://folio-pinned.test:${port}/page`), "Guarded page.pdf");
     assert.ok(served.includes("/same-origin"), "allowed page subresource did not load");
@@ -1073,7 +1073,7 @@ try {
     const stalled = page.evaluate((url) => window.folioDesktop.fetchPdf(url, "stalled").then((file) => file?.name ?? null, (error) => error.message),
       `http://folio-pinned.test:${port}/stall`);
     for (let i = 0; i < 100 && !served.includes("/stall"); i++) await page.waitForTimeout(50);
-    assert.match(await fetchPdf(`http://folio-pinned.test:${port}/pinned.pdf`), /Another link is still opening/);
+    assert.match(await fetchPdf(`http://folio-pinned.test:${port}/pinned.pdf`), /另一个链接仍在打开中/);
     await page.evaluate(() => window.folioDesktop.cancelFetchPdf("stalled"));
     assert.equal(await stalled, null);
     assert.equal(await fetchPdf(`http://folio-pinned.test:${port}/pinned.pdf`), "pinned.pdf");

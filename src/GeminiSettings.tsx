@@ -16,29 +16,29 @@ export function GeminiSettings({ ai, configured, onConfigured }: { ai: FolioAi; 
     setNotice(""); setError(""); setBusy(true);
     try {
       const result = await ai.geminiKey(action, value);
-      if (!result.ok) { setError(result.error || "Couldn't update the Gemini key."); return; }
+      if (!result.ok) { setError(result.error || "无法更新 Gemini 密钥。"); return; }
       onConfigured(!!result.configured);
       setEditing(false);
-      setNotice(action === "check" ? "Connection verified." : "");
+      setNotice(action === "check" ? "连接已验证。" : "");
       if (action !== "check") saveAiPreference("folio:ai-key-revision", crypto.randomUUID());
-    } catch { setError("Couldn't update the Gemini key. Try again."); }
+    } catch { setError("无法更新 Gemini 密钥。请重试。"); }
     finally { setBusy(false); }
   };
   return <div className="router-settings">
-    <p className="settings-hint">Google bills your Gemini API key. When you ask, Google receives the text you ask about and the conversation.{" "}
-      <a href={GEMINI_KEYS_URL} target="_blank" rel="noreferrer">Get a key in Google AI Studio</a>.</p>
+    <p className="settings-hint">Google 会对您的 Gemini API 密钥收费。您提问时，Google 会接收您所问的文本及对话内容。{" "}
+      <a href={GEMINI_KEYS_URL} target="_blank" rel="noreferrer">在 Google AI Studio 获取密钥</a>。</p>
     {configured && !editing ? <div className="settings-row">
-      <div className="settings-label"><span>API key</span><small>Stored securely on this device.</small></div>
-      <button className="link small" disabled={busy} onClick={() => { setEditing(true); setNotice(""); setError(""); }}>Manage key</button>
-      <button className="btn ghost" disabled={busy} onClick={() => void act("check")}>{busy ? "Checking…" : "Check connection"}</button>
+      <div className="settings-label"><span>API 密钥</span><small>安全地存储在此设备上。</small></div>
+      <button className="link small" disabled={busy} onClick={() => { setEditing(true); setNotice(""); setError(""); }}>管理密钥</button>
+      <button className="btn ghost" disabled={busy} onClick={() => void act("check")}>{busy ? "正在检查…" : "检查连接"}</button>
     </div> : <form className="router-key" onSubmit={event => { event.preventDefault(); void act("save"); }}>
-      <label htmlFor="gemini-key">{configured ? "Replacement API key" : "API key"}</label>
+      <label htmlFor="gemini-key">{configured ? "替换的 API 密钥" : "API 密钥"}</label>
       <div><input ref={key} id="gemini-key" type="password" autoComplete="off" spellCheck={false} maxLength={512} required
-        placeholder="Paste your Gemini API key" disabled={busy} />
-        <button className="btn primary" disabled={busy}>{busy ? "Checking…" : "Verify and save"}</button></div>
+        placeholder="粘贴您的 Gemini API 密钥" disabled={busy} />
+        <button className="btn primary" disabled={busy}>{busy ? "正在检查…" : "验证并保存"}</button></div>
       {configured && <div className="router-key-actions">
-        <button type="button" className="link small" disabled={busy} onClick={() => { setEditing(false); setError(""); }}>Cancel</button>
-        <button type="button" className="link small" disabled={busy} onClick={() => void act("remove")}>Remove saved key</button>
+        <button type="button" className="link small" disabled={busy} onClick={() => { setEditing(false); setError(""); }}>取消</button>
+        <button type="button" className="link small" disabled={busy} onClick={() => void act("remove")}>移除已保存的密钥</button>
       </div>}
     </form>}
     {notice && <p role="status" className="settings-hint">{notice}</p>}

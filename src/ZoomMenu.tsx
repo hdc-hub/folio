@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./icons";
 
 const PRESETS: { value: string; label: string; icon?: IconName }[] = [
-  { value: "auto", label: "Automatic" },
-  { value: "page-width", label: "Fit width", icon: "fitWidth" },
-  { value: "page-fit", label: "Fit page", icon: "fitPage" },
+  { value: "auto", label: "自动" },
+  { value: "page-width", label: "适配宽度", icon: "fitWidth" },
+  { value: "page-fit", label: "适配页面", icon: "fitPage" },
 ];
 const LEVELS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 
@@ -36,7 +36,7 @@ export function ZoomMenu({
 
   return (
     <div className="zoom" ref={ref}>
-      <button className="zoom-value" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} title="Zoom">
+      <button className="zoom-value" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} title="缩放">
         {Math.round(scale * 100)}%
       </button>
       {open && (
@@ -58,7 +58,7 @@ export function ZoomMenu({
             }}
           >
             <Icon name="book" size={15} />
-            Two-page view
+            双页视图
             <kbd className="menu-kbd">2</kbd>
           </button>
           <hr />

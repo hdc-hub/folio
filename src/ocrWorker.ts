@@ -9,7 +9,7 @@ export async function startOcrWorker(signal: AbortSignal, languages: ScanLanguag
     const installed = await installedScanLanguages();
     signal.throwIfAborted();
     const missing = SCAN_LANGUAGES.find(({ id }) => languages.includes(id) && !installed.has(id));
-    if (missing) throw new MissingScanPack(`Download the ${missing.name} pack in Settings to read this scan.`);
+    if (missing) throw new MissingScanPack(`请在“设置”中下载 ${missing.name} 语言包以识别此扫描件。`);
   }
   const { createWorker, OEM, PSM } = await import("tesseract.js");
   signal.throwIfAborted();

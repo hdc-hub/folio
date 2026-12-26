@@ -105,7 +105,7 @@ describe("copyWithText", () => {
     const session = sessionFor({}, [[1, [{ ...word, str: "日本語" }]]]);
     const copy = await copyWithText(session, bytes);
     expect(copy).toEqual({ bytes, embedded: false, problem: "characters" });
-    expect(savedMessage({ markup: false, ...copy })).toMatch(/saved without an OCR text layer/);
+    expect(savedMessage({ markup: false, ...copy })).toMatch(/没有 OCR 文字层/);
   });
 
   it("still returns the copy, and says so, when the text can't be added", async () => {
@@ -122,19 +122,19 @@ describe("copyWithText", () => {
 
 describe("savedMessage", () => {
   it("is the plain message when there is nothing to report", () => {
-    expect(savedMessage({ markup: false, embedded: false })).toBe("Download started");
+    expect(savedMessage({ markup: false, embedded: false })).toBe("已开始下载");
   });
 
   it("says what the copy carries", () => {
-    expect(savedMessage({ markup: true, embedded: false })).toBe("Saved a copy with your highlights and notes");
-    expect(savedMessage({ markup: false, embedded: true })).toBe("Saved a copy with the recognized text");
-    expect(savedMessage({ markup: true, embedded: true })).toBe("Saved a copy with your highlights and notes and the recognized text");
+    expect(savedMessage({ markup: true, embedded: false })).toBe("已保存副本（含你的高亮和笔记）");
+    expect(savedMessage({ markup: false, embedded: true })).toBe("已保存副本（含识别文本）");
+    expect(savedMessage({ markup: true, embedded: true })).toBe("已保存副本（含你的高亮和笔记和识别文本）");
   });
 
   it("says why the recognized text was left out", () => {
-    expect(savedMessage({ markup: false, embedded: false, problem: "protected" })).toBe("Download started. The recognized text can't be added to a protected file.");
-    expect(savedMessage({ markup: true, embedded: false, problem: "signature" })).toBe("Saved a copy with your highlights and notes. The recognized text was left out because this file has a signature field, and rewriting it could break the signature.");
-    expect(savedMessage({ markup: false, embedded: false, problem: "failed" })).toBe("Download started. Couldn't add the recognized text.");
+    expect(savedMessage({ markup: false, embedded: false, problem: "protected" })).toBe("已开始下载。受保护的文件无法添加识别文本。");
+    expect(savedMessage({ markup: true, embedded: false, problem: "signature" })).toBe("已保存副本（含你的高亮和笔记）。该文件有签名域，重写可能破坏签名，故未加入识别文本。");
+    expect(savedMessage({ markup: false, embedded: false, problem: "failed" })).toBe("已开始下载。无法添加识别文本。");
   });
 });
 

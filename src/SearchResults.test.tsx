@@ -85,8 +85,8 @@ describe("SearchResults", () => {
     const { pdf } = makePdf({});
     await mount(pdf, { pageMatches: [], pageMatchesLength: [] });
     await settle();
-    expect(container.textContent).toContain("Search above to see matching pages");
-    expect(heading()).toBe("Matching pages 0");
+    expect(container.textContent).toContain("在上方搜索可查看匹配页面");
+    expect(heading()).toBe("匹配页面 0");
     expect(rows()).toHaveLength(0);
   });
 
@@ -94,17 +94,17 @@ describe("SearchResults", () => {
     const { pdf } = makePdf({});
     await mount(pdf, {});
     await settle();
-    expect(heading()).toBe("Matching pages 0");
+    expect(heading()).toBe("匹配页面 0");
   });
 
   it("lists each page with its matches and the words around the first one", async () => {
     const { pdf } = makePdf({ 1: [{ str: "see the needle here" }], 3: [{ str: "x needle y needle" }] });
     await mount(pdf, makeController({ 1: { offsets: [8], length: 6 }, 3: { offsets: [2, 11], length: 6 } }));
     await settle();
-    expect(heading()).toBe("Matching pages 2");
-    expect(rows().map((r) => r.getAttribute("aria-label"))).toEqual(["Go to page 1, 1 matches", "Go to page 3, 2 matches"]);
-    expect(rows()[0].querySelector("strong")!.textContent).toBe("Page 1 1 match");
-    expect(rows()[1].querySelector("strong")!.textContent).toBe("Page 3 2 matches");
+    expect(heading()).toBe("匹配页面 2");
+    expect(rows().map((r) => r.getAttribute("aria-label"))).toEqual(["前往第 1 页，1 处匹配", "前往第 3 页，2 处匹配"]);
+    expect(rows()[0].querySelector("strong")!.textContent).toBe("第 1 页 1 处匹配");
+    expect(rows()[1].querySelector("strong")!.textContent).toBe("第 3 页 2 处匹配");
     expect(rows()[0].querySelector("mark")!.textContent).toBe("needle");
     expect(rows()[0].textContent).toContain("see the needle here");
   });
@@ -200,8 +200,8 @@ describe("SearchResults", () => {
     expect(rows()).toHaveLength(1);
     await act(async () => { bus.emit("find"); });
     expect(rows()).toHaveLength(0);
-    expect(heading()).toBe("Matching pages 0");
-    expect(container.textContent).toContain("Search above");
+    expect(heading()).toBe("匹配页面 0");
+    expect(container.textContent).toContain("在上方搜索");
   });
 
   it("shows the first 100 matching pages and says so", async () => {
@@ -210,10 +210,10 @@ describe("SearchResults", () => {
     await settle();
     await settle(); // the list is built in slices of ten, with a pause between
     for (let i = 0; i < 12; i++) await settle(1);
-    expect(heading()).toBe("Matching pages 120");
+    expect(heading()).toBe("匹配页面 120");
     expect(rows()).toHaveLength(100);
     expect(getPage).toHaveBeenCalledTimes(100);
-    expect(container.textContent).toContain("Showing the first 100 matching pages");
+    expect(container.textContent).toContain("仅显示前 100 个匹配页面");
   });
 
   it("does not say the list is cut when everything is shown", async () => {
@@ -222,7 +222,7 @@ describe("SearchResults", () => {
     await settle();
     for (let i = 0; i < 3; i++) await settle(1);
     expect(rows()).toHaveLength(12);
-    expect(container.textContent).not.toContain("Showing the first 100");
+    expect(container.textContent).not.toContain("仅显示前 100");
   });
 
   it("shows the first slice of results while it reads on", async () => {

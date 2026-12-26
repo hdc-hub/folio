@@ -6,7 +6,7 @@ export async function renderPrintSheet(pdf: PDFDocumentProxy, sheet: PrintSheet,
   signal.throwIfAborted();
   const pixels = printPixels(sheet, dpi);
   if (!(dpi > 0) || !Number.isFinite(pixels.width * pixels.height) || pixels.width * pixels.height > MAX_PRINT_PIXELS) {
-    throw new Error("This sheet exceeds the 48-megapixel limit. Choose a lower DPI or smaller paper.");
+    throw new Error("此纸张超过了 4800 万像素上限。请选择更低的 DPI 或更小的纸张。");
   }
   const canvas = document.createElement("canvas");
   const factor = dpi / 72;
@@ -16,7 +16,7 @@ export async function renderPrintSheet(pdf: PDFDocumentProxy, sheet: PrintSheet,
   canvas.width = rotate ? pixels.height : pixels.width;
   canvas.height = rotate ? pixels.width : pixels.height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) { canvas.width = canvas.height = 0; throw new Error("Couldn't allocate the print sheet. Close other documents or choose a lower DPI."); }
+  if (!ctx) { canvas.width = canvas.height = 0; throw new Error("无法分配打印纸张的内存。请关闭其他文档或选择更低的 DPI。"); }
   try {
     ctx.fillStyle = "white"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (rotate) { ctx.translate(canvas.width, 0); ctx.rotate(Math.PI / 2); }
@@ -54,16 +54,16 @@ export async function renderPrintSheet(pdf: PDFDocumentProxy, sheet: PrintSheet,
 // Asynchronous encoding lets Cancel run while a large sheet is being compressed.
 export async function encodePrintSheet(canvas: HTMLCanvasElement, signal: AbortSignal): Promise<string> {
   signal.throwIfAborted();
-  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("Couldn't encode this sheet. Choose a lower DPI.")), "image/png"));
+  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("无法编码此纸张。请选择更低的 DPI。")), "image/png"));
   signal.throwIfAborted();
-  if (Math.ceil(blob.size / 3) * 4 + 22 > 64 * 1024 * 1024) throw new Error("This sheet exceeds 64 MiB of encoded data. Choose a lower DPI.");
+  if (Math.ceil(blob.size / 3) * 4 + 22 > 64 * 1024 * 1024) throw new Error("此纸张的编码数据超过了 64 MiB。请选择更低的 DPI。");
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     const abort = () => reader.abort();
     const cleanup = () => signal.removeEventListener("abort", abort);
     reader.onload = () => { cleanup(); try { signal.throwIfAborted(); resolve(reader.result as string); } catch (e) { reject(e); } };
-    reader.onerror = () => { cleanup(); reject(new Error("Couldn't encode the print sheet.")); };
-    reader.onabort = () => { cleanup(); reject(new DOMException("Cancelled", "AbortError")); };
+    reader.onerror = () => { cleanup(); reject(new Error("无法编码打印纸张。")); };
+    reader.onabort = () => { cleanup(); reject(new DOMException("已取消", "AbortError")); };
     signal.addEventListener("abort", abort, { once: true });
     reader.readAsDataURL(blob);
   });

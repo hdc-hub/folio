@@ -6,7 +6,7 @@ export type ImageBox = [number, number, number, number];
 export interface ImageDraft { file: File; page: number; rotation: number; box: ImageBox }
 
 const corners = [
-  ["nw", "top left"], ["ne", "top right"], ["sw", "bottom left"], ["se", "bottom right"],
+  ["nw", "左上角"], ["ne", "右上角"], ["sw", "左下角"], ["se", "右下角"],
 ] as const;
 type Handle = typeof corners[number][0] | "move";
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -21,12 +21,12 @@ export async function newImageDraft(file: File, page: number, viewport: PageView
   checkImageFileSize(file.size);
   const header = new Uint8Array(await file.slice(0, 24).arrayBuffer());
   const png = header.length === 24 && new DataView(header.buffer).getUint32(0) === 0x89504e47;
-  if (!png && !(header[0] === 0xff && header[1] === 0xd8)) throw new Error("Choose a PNG or JPEG image.");
+  if (!png && !(header[0] === 0xff && header[1] === 0xd8)) throw new Error("请选择 PNG 或 JPEG 图片。");
   if (png) {
     const view = new DataView(header.buffer);
     checkImageDimensions(view.getUint32(16), view.getUint32(20));
   }
-  const bitmap = await createImageBitmap(file).catch(() => { throw new Error("Couldn't read this image."); });
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error("无法读取此图片。"); });
   let width, height;
   try {
     checkImageDimensions(bitmap.width, bitmap.height);
@@ -96,7 +96,7 @@ export function ImagePlacement({ draft, viewport, onChange, disabled }: {
     change(shifted(draft.box, viewport, handle, event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0,
       event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0));
   };
-  return <div ref={frame} className="folio-image-placement" role="group" aria-label="Move inserted image" tabIndex={0}
+  return <div ref={frame} className="folio-image-placement" role="group" aria-label="移动插入的图片" tabIndex={0}
     style={rect} onPointerDown={e => down(e, "move")} onPointerMove={move} onPointerUp={e => {
       if (drag.current?.id === e.pointerId) { move(e); drag.current = null; }
     }} onPointerCancel={e => {
@@ -105,6 +105,6 @@ export function ImagePlacement({ draft, viewport, onChange, disabled }: {
     {src && <img src={src} alt="" draggable={false} style={{ width: angle%180 ? rect.height : rect.width,
       height: angle%180 ? rect.width : rect.height, transform: `translate(-50%, -50%) rotate(${angle}deg)` }} />}
     {corners.map(([handle,label]) => <button key={handle} type="button" className={"image-corner "+handle} disabled={disabled}
-      aria-label={"Resize image from "+label} onPointerDown={e => down(e, handle)} onKeyDown={e => key(e, handle)} />)}
+      aria-label={"从"+label+"调整图片大小"} onPointerDown={e => down(e, handle)} onKeyDown={e => key(e, handle)} />)}
   </div>;
 }

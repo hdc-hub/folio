@@ -23,7 +23,7 @@ interface Message extends AiMessage {
 
 const MAX_DOC_CHARS = 400_000;
 const CLAUDE_MODELS = [
-  { id: "", name: "Default model" },
+  { id: "", name: "默认模型" },
   { id: "sonnet", name: "Sonnet" },
   { id: "opus", name: "Opus" },
   { id: "haiku", name: "Haiku" },
@@ -77,17 +77,17 @@ function rememberChat(id: string, persist: boolean, messages: Message[], generat
 }
 
 function CopyResponse({ text }: { text: string }) {
-  const [label, setLabel] = useState("Copy response");
+  const [label, setLabel] = useState("复制回答");
   useEffect(() => {
-    if (label === "Copy response") return;
-    const timer = window.setTimeout(() => setLabel("Copy response"), 2200);
+    if (label === "复制回答") return;
+    const timer = window.setTimeout(() => setLabel("复制回答"), 2200);
     return () => window.clearTimeout(timer);
   }, [label]);
 
   return (
-    <button className="link small copy-response" title="Copy response as Markdown"
-      onClick={async () => setLabel(await copyText(text) ? "Copied" : "Copy failed")}>
-      <Icon name={label === "Copied" ? "check" : "copy"} size={13} />
+    <button className="link small copy-response" title="以 Markdown 格式复制回答"
+      onClick={async () => setLabel(await copyText(text) ? "已复制" : "复制失败")}>
+      <Icon name={label === "已复制" ? "check" : "copy"} size={13} />
       <span aria-live="polite">{label}</span>
     </button>
   );
@@ -110,12 +110,12 @@ function NewConversationDialog({ onCancel, onConfirm }: { onCancel: () => void; 
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }}>
-    <Modal title="Start a new conversation?" onClose={onCancel}>
+    <Modal title="开始新对话？" onClose={onCancel}>
       <div className="password-form">
-        <p>The current conversation for this document will be deleted. This cannot be undone.</p>
+        <p>这篇文档的当前对话将被删除，且无法恢复。</p>
         <div className="form-actions">
-          <button className="btn ghost" autoFocus onClick={onCancel}>Cancel</button>
-          <button className="btn primary" onClick={onConfirm}>Delete conversation</button>
+          <button className="btn ghost" autoFocus onClick={onCancel}>取消</button>
+          <button className="btn primary" onClick={onConfirm}>删除对话</button>
         </div>
       </div>
     </Modal>
@@ -143,7 +143,7 @@ export function AiPanel({ pdf, docId, persist, docName, context, onClearContext,
   const askProvider = provider === "gemini" && geminiMode === "agy" ? "agy" : provider;
   const keyRevision = useSyncExternalStore(subscribeAiPreferences, () => readSetting("folio:ai-key-revision"));
   const [models, setModels] = useState<{ id: string; name: string }[]>([]);
-  const agyModels = useMemo(() => [{ id: "", name: "Default model" }, ...(status?.agy?.models ?? [])], [status?.agy?.models]);
+  const agyModels = useMemo(() => [{ id: "", name: "默认模型" }, ...(status?.agy?.models ?? [])], [status?.agy?.models]);
   const modelKey = `folio:ai-model:${askProvider}`;
   const savedModel = useSyncExternalStore(subscribeAiPreferences, () => readSetting(modelKey) ?? "");
   const model = askProvider === "chatgpt" && models.length && !models.some(m => m.id === savedModel) ? models[0].id
@@ -182,7 +182,7 @@ export function AiPanel({ pdf, docId, persist, docName, context, onClearContext,
   }, [docId, messages, busy, generation, persist]);
   useEffect(() => {
     let current = true;
-    void ai?.status().then(value => { if (current) setStatus(value); }).catch(() => { if (current) setSetupError("Couldn't check AI connections."); });
+    void ai?.status().then(value => { if (current) setStatus(value); }).catch(() => { if (current) setSetupError("无法检查 AI 连接。"); });
     return () => { current = false; };
   }, [ai, keyRevision]);
   useEffect(() => { if (context) inputRef.current?.focus(); }, [context]);
@@ -215,7 +215,7 @@ export function AiPanel({ pdf, docId, persist, docName, context, onClearContext,
         const last = next[next.length - 1];
         if (!last || last.role !== "assistant") return list;
         if (event.type === "delta") next[next.length - 1] = { ...last, content: last.content + (event.text ?? "") };
-        if (event.type === "error") next[next.length - 1] = { ...last, error: { message: event.message ?? "Something went wrong.", code: event.code, link: event.link } };
+        if (event.type === "error") next[next.length - 1] = { ...last, error: { message: event.message ?? "出了点问题。", code: event.code, link: event.link } };
         return next;
       });
       if (event.type !== "delta") {
@@ -295,7 +295,7 @@ export function AiPanel({ pdf, docId, persist, docName, context, onClearContext,
       setBusy(null);
       setMessages((list) => {
         const next = list.slice();
-        next[next.length - 1] = { role: "assistant", content: "", error: { message: "Folio couldn't send that question." } };
+        next[next.length - 1] = { role: "assistant", content: "", error: { message: "Folio 无法发送这个问题。" } };
         return next;
       });
     }
@@ -311,22 +311,22 @@ export function AiPanel({ pdf, docId, persist, docName, context, onClearContext,
     setStatus(result.status);
   };
 
-  const placeholder = !ready ? "Connect an AI provider to ask questions"
-    : context ? "Ask about the selected passage…" : "Ask about this document…";
+  const placeholder = !ready ? "连接 AI 服务商后即可提问"
+    : context ? "问问选中段落…" : "问问这篇文档…";
 
   return (
-    <aside className="ai-panel" aria-label="Ask AI">
+    <aside className="ai-panel" aria-label="向 AI 提问">
       <header className="ai-head">
-        <div className="ai-title"><Icon name="sparkle" size={16} /> Ask AI</div>
-        {ai && <select className="ai-provider" aria-label="AI provider" value={provider} disabled={!!busy}
+        <div className="ai-title"><Icon name="sparkle" size={16} /> 向 AI 提问</div>
+        {ai && <select className="ai-provider" aria-label="AI 服务商" value={provider} disabled={!!busy}
           onChange={event => saveAiPreference("folio:ai-provider", event.target.value)}>
           {Object.entries(PROVIDERS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>}
         <div className="ai-head-actions">
-          <button ref={newConversationRef} className="pill-btn" title="New conversation" aria-label="New conversation" disabled={!messages.length || !!busy} onClick={() => setConfirmNew(true)}>
+          <button ref={newConversationRef} className="pill-btn" title="新对话" aria-label="新对话" disabled={!messages.length || !!busy} onClick={() => setConfirmNew(true)}>
             <Icon name="plus" size={15} />
           </button>
-          <button className="pill-btn" title="Close" aria-label="Close Ask AI" onClick={onClose}>
+          <button className="pill-btn" title="关闭" aria-label="关闭向 AI 提问" onClick={onClose}>
             <Icon name="close" size={15} />
           </button>
         </div>
@@ -334,87 +334,87 @@ export function AiPanel({ pdf, docId, persist, docName, context, onClearContext,
 
       <div className="ai-body" ref={listRef}>
         {!ai ? (
-          <div className="ai-card"><p>Ask AI is available in the Folio desktop app.</p></div>
+          <div className="ai-card"><p>向 AI 提问功能可在 Folio 桌面应用中使用。</p></div>
         ) : !status ? (
-          <p className="ai-checking">Checking connections…</p>
+          <p className="ai-checking">正在检查连接…</p>
         ) : provider === "chatgpt" && !chatgptConnected ? (
           <div className="ai-card">
-            <h3>Use your ChatGPT plan</h3>
-            <p>Sign in with ChatGPT to ask questions using your existing ChatGPT plan (Go, Plus, or Pro). No API key needed.</p>
+            <h3>使用你的 ChatGPT 套餐</h3>
+            <p>用 ChatGPT 登录，即可使用你现有的 ChatGPT 套餐（Go、Plus 或 Pro）提问，无需 API 密钥。</p>
             {/* Stays clickable while waiting: a closed browser tab is opened again. */}
             <button className="btn primary chatgpt-btn" onClick={signIn}>
-              {signingIn ? "Open the sign-in page again" : "Continue with ChatGPT"}
+              {signingIn ? "重新打开登录页面" : "用 ChatGPT 继续"}
             </button>
-            {signingIn && <p className="fine">Finish signing in in your browser, then come back here.</p>}
-            <p className="fine">When you ask, Folio sends your question and the document's text to OpenAI. Nothing is sent otherwise.</p>
+            {signingIn && <p className="fine">请在浏览器中完成登录，然后回到这里。</p>}
+            <p className="fine">提问时，Folio 会将你的问题和文档文本发送到 OpenAI，其他情况下不会发送任何内容。</p>
           </div>
         ) : provider === "claude" && !(status.claude.installed && status.claude.loggedIn) ? (
           <div className="ai-card">
-            <h3>Use your Claude subscription</h3>
+            <h3>使用你的 Claude 订阅</h3>
             {!status.claude.installed ? (
-              <p>Folio uses Claude Code, Anthropic's official app, signed in with your own Claude Pro or Max account. Install Claude Code, sign in once, then check again.</p>
+              <p>Folio 使用 Anthropic 官方应用 Claude Code，并使用你自己的 Claude Pro 或 Max 账号登录。请安装 Claude Code，登录一次，然后重新检查。</p>
             ) : (
-              <p>Claude Code is installed but not signed in. Open a terminal, run <code>claude</code>, and sign in with your Claude account.</p>
+              <p>Claude Code 已安装，但尚未登录。请打开终端，运行 <code>claude</code>，并使用你的 Claude 账号登录。</p>
             )}
             <div className="ai-card-actions">
-              {!status.claude.installed && <a className="btn ghost" href={CLAUDE_CODE_URL} target="_blank" rel="noreferrer">Get Claude Code</a>}
-              <button className="btn primary" onClick={async () => setStatus({ ...status, claude: await ai.recheckClaude() })}>Check again</button>
+              {!status.claude.installed && <a className="btn ghost" href={CLAUDE_CODE_URL} target="_blank" rel="noreferrer">获取 Claude Code</a>}
+              <button className="btn primary" onClick={async () => setStatus({ ...status, claude: await ai.recheckClaude() })}>重新检查</button>
             </div>
-            <p className="fine">Folio never sees your Claude password or tokens. When you ask, it sends your question and the document's text to Anthropic through Claude Code.</p>
+            <p className="fine">Folio 不会获取你的 Claude 密码或令牌。提问时，它会通过 Claude Code 将你的问题和文档文本发送到 Anthropic。</p>
           </div>
         ) : askProvider === "agy" && !connected.agy ? (
           <div className="ai-card">
-            <h3>Use your Antigravity subscription</h3>
+            <h3>使用你的 Antigravity 订阅</h3>
             {!status.agy?.installed ? (
-              <p>Folio uses the Antigravity CLI (<code>agy</code>), signed in with your Google AI or Antigravity subscription. Install it, sign in once, then check again.</p>
+              <p>Folio 使用 Antigravity CLI（<code>agy</code>），并使用你的 Google AI 或 Antigravity 订阅登录。请安装它，登录一次，然后重新检查。</p>
             ) : (
-              <p>Antigravity CLI is installed but not signed in. Open a terminal, run <code>agy</code>, and sign in with your Google account.</p>
+              <p>Antigravity CLI 已安装，但尚未登录。请打开终端，运行 <code>agy</code>，并使用你的 Google 账号登录。</p>
             )}
             <div className="ai-card-actions">
-              {!status.agy?.installed && <a className="btn ghost" href={AGY_URL} target="_blank" rel="noreferrer">Get Antigravity</a>}
-              <button className="btn primary" onClick={async () => setStatus({ ...status, agy: await ai.recheckAgy() })}>Check again</button>
+              {!status.agy?.installed && <a className="btn ghost" href={AGY_URL} target="_blank" rel="noreferrer">获取 Antigravity</a>}
+              <button className="btn primary" onClick={async () => setStatus({ ...status, agy: await ai.recheckAgy() })}>重新检查</button>
             </div>
-            <button className="link small" onClick={() => { saveAiPreference("folio:ai-gemini-mode", "api"); onSettings(); }}>Or use a Gemini API key</button>
-            <p className="fine">Folio never sees your Google password or tokens. When you ask, it sends your question and the document's text through the Antigravity CLI with tools blocked.</p>
+            <button className="link small" onClick={() => { saveAiPreference("folio:ai-gemini-mode", "api"); onSettings(); }}>或使用 Gemini API 密钥</button>
+            <p className="fine">Folio 不会获取你的 Google 密码或令牌。提问时，它会通过 Antigravity CLI（屏蔽工具）发送你的问题和文档文本。</p>
           </div>
         ) : askProvider === "gemini" && !connected.gemini ? (
           <div className="ai-card">
-            <h3>Connect Gemini API</h3>
-            <p>{status.gemini?.configured ? "Choose a model for your questions." : "Use your own Gemini API key and choose a model in Settings."}</p>
+            <h3>连接 Gemini API</h3>
+            <p>{status.gemini?.configured ? "为你的问题选择一个模型。" : "使用你自己的 Gemini API 密钥，并在设置中选择一个模型。"}</p>
             <div className="ai-card-actions">
-              <button className="btn primary" onClick={onSettings}>Open Ask AI settings</button>
+              <button className="btn primary" onClick={onSettings}>打开 AI 设置</button>
             </div>
-            <button className="link small" onClick={() => saveAiPreference("folio:ai-gemini-mode", "agy")}>Or use your Antigravity subscription</button>
+            <button className="link small" onClick={() => saveAiPreference("folio:ai-gemini-mode", "agy")}>或使用你的 Antigravity 订阅</button>
           </div>
         ) : provider === "openrouter" && !connected.openrouter ? (
           <div className="ai-card">
-            <h3>Connect OpenRouter</h3>
-            <p>{status.openrouter?.configured ? "Choose a model for your questions." : "Use your own API key and choose a model in Settings."}</p>
-            <button className="btn primary" onClick={onSettings}>Open Ask AI settings</button>
+            <h3>连接 OpenRouter</h3>
+            <p>{status.openrouter?.configured ? "为你的问题选择一个模型。" : "使用你自己的 API 密钥，并在设置中选择一个模型。"}</p>
+            <button className="btn primary" onClick={onSettings}>打开 AI 设置</button>
           </div>
         ) : provider === "custom" && !connected.custom ? (
           <div className="ai-card">
-            <h3>Connect an endpoint</h3>
-            <p>{status.custom?.configured ? "Choose a model for your questions." : "Enter your server's address, an optional key, and a model in Settings."}</p>
-            <button className="btn primary" onClick={onSettings}>Open Ask AI settings</button>
+            <h3>连接自定义端点</h3>
+            <p>{status.custom?.configured ? "为你的问题选择一个模型。" : "在设置中输入服务器地址、可选密钥和模型。"}</p>
+            <button className="btn primary" onClick={onSettings}>打开 AI 设置</button>
           </div>
         ) : (
           <>
             {provider === "chatgpt" && !status.chatgpt.welcomeSeen && (
               <div className="ai-card ai-welcome">
-                <p><strong>You're connected{status.chatgpt.email ? ` as ${status.chatgpt.email}` : ""}.</strong> Questions you ask in Folio use your ChatGPT plan. You can manage usage in ChatGPT settings.</p>
+                <p><strong>已连接{status.chatgpt.email ? `（${status.chatgpt.email}）` : ""}。</strong>你在 Folio 中的提问将使用你的 ChatGPT 套餐。你可以在 ChatGPT 设置中管理用量。</p>
                 <div className="ai-card-actions">
-                  <a className="btn ghost" href={USAGE_URL} target="_blank" rel="noreferrer">Manage usage</a>
-                  <button className="btn primary" onClick={async () => { await ai.chatgptWelcomeSeen(); setStatus(await ai.status()); }}>Got it</button>
+                  <a className="btn ghost" href={USAGE_URL} target="_blank" rel="noreferrer">管理用量</a>
+                  <button className="btn primary" onClick={async () => { await ai.chatgptWelcomeSeen(); setStatus(await ai.status()); }}>知道了</button>
                 </div>
               </div>
             )}
             {messages.length === 0 && (
               <div className="ai-empty">
-                <p>Ask anything about <strong>{docName.replace(/\.pdf$/i, "")}</strong>, or select text in the document and choose <em>Ask AI</em>.</p>
+                <p>可以向 <strong>{docName.replace(/\.pdf$/i, "")}</strong> 提问任何问题，或在文档中选中文本并选择 <em>向 AI 提问</em>。</p>
                 <div className="suggestions">
-                  {(context ? ["Explain this in simple terms", "Why does this matter?", "Summarize this passage"]
-                    : ["Summarize this document", "What are the key takeaways?", "What questions does this leave open?"]).map((q) => (
+                  {(context ? ["用简单的语言解释一下这段内容", "这为什么重要？", "总结这段内容"]
+                    : ["总结这篇文档", "有哪些关键要点？", "还有哪些待解答的问题？"]).map((q) => (
                     <button key={q} className="suggestion" onClick={() => void send(q)}>{q}</button>
                   ))}
                 </div>
@@ -424,17 +424,17 @@ export function AiPanel({ pdf, docId, persist, docName, context, onClearContext,
               <div key={i} className={`msg ${m.role}`}>
                 {m.role === "user" ? (
                   <>
-                    {m.context && <blockquote>p. {m.context.page}: {m.context.text.length > 220 ? m.context.text.slice(0, 220) + "…" : m.context.text}</blockquote>}
+                    {m.context && <blockquote>第 {m.context.page} 页：{m.context.text.length > 220 ? m.context.text.slice(0, 220) + "…" : m.context.text}</blockquote>}
                     <p>{m.content}</p>
                   </>
                 ) : m.error ? (
                   <div className="msg-error">
                     <p>{m.error.message}</p>
                     {m.error.code === "usage_limit" && provider === "chatgpt" && (
-                      <a className="btn primary" href={m.error.link || USAGE_URL} target="_blank" rel="noreferrer">Manage usage</a>
+                      <a className="btn primary" href={m.error.link || USAGE_URL} target="_blank" rel="noreferrer">管理用量</a>
                     )}
                     {m.error.code === "signed_out" && provider === "chatgpt" && (
-                      <button className="btn primary" onClick={signIn}>Continue with ChatGPT</button>
+                      <button className="btn primary" onClick={signIn}>用 ChatGPT 继续</button>
                     )}
                   </div>
                 ) : m.content ? (
@@ -445,7 +445,7 @@ export function AiPanel({ pdf, docId, persist, docName, context, onClearContext,
                     {(!busy || i < messages.length - 1) && <CopyResponse text={m.content} />}
                   </>
                 ) : (
-                  <div className="typing" aria-label="Thinking"><span /><span /><span /></div>
+                  <div className="typing" aria-label="正在思考"><span /><span /><span /></div>
                 )}
               </div>
             ))}
@@ -457,8 +457,8 @@ export function AiPanel({ pdf, docId, persist, docName, context, onClearContext,
       <footer className="ai-foot">
         {context && (
           <div className="context-chip">
-            <span>p. {context.page}: “{context.text.length > 90 ? context.text.slice(0, 90) + "…" : context.text}”</span>
-            <button onClick={onClearContext} aria-label="Ask about the whole document instead" title="Ask about the whole document instead">
+            <span>第 {context.page} 页：“{context.text.length > 90 ? context.text.slice(0, 90) + "…" : context.text}”</span>
+            <button onClick={onClearContext} aria-label="改为询问整篇文档" title="改为询问整篇文档">
               <Icon name="close" size={12} />
             </button>
           </div>
@@ -485,11 +485,11 @@ export function AiPanel({ pdf, docId, persist, docName, context, onClearContext,
             }}
           />
           {busy ? (
-            <button type="button" className="send-btn" onClick={stop} title="Stop" aria-label="Stop">
+            <button type="button" className="send-btn" onClick={stop} title="停止" aria-label="停止">
               <Icon name="stop" size={15} />
             </button>
           ) : (
-            <button type="submit" className="send-btn" disabled={!ready || !input.trim()} title="Send (Enter)" aria-label="Send">
+            <button type="submit" className="send-btn" disabled={!ready || !input.trim()} title="发送（Enter）" aria-label="发送">
               <Icon name="send" size={16} />
             </button>
           )}
@@ -497,15 +497,15 @@ export function AiPanel({ pdf, docId, persist, docName, context, onClearContext,
         {ready && (
           <div className="ai-meta">
             {askProvider === "gemini" || askProvider === "openrouter" || askProvider === "custom" ? <button className="link small router-model-link" title={model} onClick={onSettings}>{model}</button> :
-            <select value={model} onChange={(e) => saveAiPreference(modelKey, e.target.value)} aria-label="Model">
+            <select value={model} onChange={(e) => saveAiPreference(modelKey, e.target.value)} aria-label="模型">
               {(askProvider === "chatgpt" ? models : askProvider === "agy" ? agyModels : CLAUDE_MODELS).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>}
             {askProvider === "chatgpt" ? (
-              <span>Using ChatGPT plan · <a href={USAGE_URL} target="_blank" rel="noreferrer">Manage usage</a></span>
-            ) : askProvider === "agy" ? <span>Using Antigravity</span> : askProvider === "gemini" ? <span>Billed by Google</span> : askProvider === "openrouter" ? <span>Billed by OpenRouter</span> : askProvider === "custom" ? (
-              <span title={status?.custom.baseUrl}>Sent to {status?.custom.configured ? new URL(status.custom.baseUrl).host : "your endpoint"}</span>
+              <span>使用 ChatGPT 套餐 · <a href={USAGE_URL} target="_blank" rel="noreferrer">管理用量</a></span>
+            ) : askProvider === "agy" ? <span>使用 Antigravity</span> : askProvider === "gemini" ? <span>由 Google 计费</span> : askProvider === "openrouter" ? <span>由 OpenRouter 计费</span> : askProvider === "custom" ? (
+              <span title={status?.custom.baseUrl}>发送到 {status?.custom.configured ? new URL(status.custom.baseUrl).host : "你的端点"}</span>
             ) : (
-              <span>{status?.claude.subscription ? "Using your Claude subscription via Claude Code" : "Using Claude Code"}</span>
+              <span>{status?.claude.subscription ? "通过 Claude Code 使用你的 Claude 订阅" : "使用 Claude Code"}</span>
             )}
           </div>
         )}

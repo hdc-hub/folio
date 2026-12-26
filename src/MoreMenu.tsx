@@ -34,8 +34,8 @@ export function MoreMenu({ items, label }: { items: MoreItem[]; label?: string }
         onClick={() => setOpen(!open)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={label ?? "More"}
-        title={label ?? "More"}
+        aria-label={label ?? "更多"}
+        title={label ?? "更多"}
       >
         {label ? <>{label}<Icon name="chevronDown" size={13} /></> : <Icon name="more" />}
       </button>
